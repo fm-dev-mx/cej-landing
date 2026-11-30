@@ -15,7 +15,7 @@ function WizardContent() {
     // Map internal steps to components
     // Note: We reuse the exact same components from the Landing!
     return (
-        <div className={styles.shell} style={{ boxShadow: 'none', background: 'transparent', border: 'none', padding: 0 }}>
+        <div className={`${styles.shell} ${styles.shellBare}`}>
             {step === 1 && <Step1Mode />}
             {step === 2 && mode === 'assistM3' && <Step2WorkType />}
             {step === 3 && mode !== null && <Step3Inputs />}
