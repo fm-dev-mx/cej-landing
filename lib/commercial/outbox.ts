@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/types/database";
 import {
+  isWithinEventWindow,
   sendTestEvent,
   type TestDestination,
   type TestTransport,
@@ -37,16 +38,33 @@ export async function dispatchTestOutbox(
     let update: Database["public"]["Tables"]["marketing_outbox"]["Update"];
     try {
       if (!row.payload) throw new Error("eligibility_missing");
-      const receipt = await sendTestEvent(destination, row.payload, transport);
-      update = {
-        status: "accepted",
-        api_receipt: {
-          events_received: receipt.events_received,
-          trace_id: receipt.traceId ?? null,
-        } as Json,
-        last_error: null,
-        leased_until: null,
-      };
+      // Eligibility was decided when the payload was stored; it can age out while waiting.
+      if (
+        !isWithinEventWindow(
+          (row.payload as { event_time?: unknown }).event_time,
+        )
+      ) {
+        update = {
+          status: "pending_eligibility",
+          last_error: "event_time_outside_window",
+          leased_until: null,
+        };
+      } else {
+        const receipt = await sendTestEvent(
+          destination,
+          row.payload,
+          transport,
+        );
+        update = {
+          status: "accepted",
+          api_receipt: {
+            events_received: receipt.events_received,
+            trace_id: receipt.traceId ?? null,
+          } as Json,
+          last_error: null,
+          leased_until: null,
+        };
+      }
     } catch {
       update = {
         status: row.attempts >= 5 ? "dead" : "retry",
