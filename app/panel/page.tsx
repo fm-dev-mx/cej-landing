@@ -7,11 +7,12 @@ import {
 import PendingData from "@/components/panel/PendingData";
 import { money } from "@/lib/commercial/quote";
 import CommandForm from "@/components/panel/CommandForm";
+import { agree, count, customerName } from "@/lib/panel/text";
 import styles from "./panel.module.scss";
 export default async function PanelHome({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; page?: string }>;
+  searchParams: Promise<{ view?: string; page?: string; done?: string }>;
 }) {
   const params = await searchParams;
   const view = ["today", "overdue", "upcoming"].includes(params.view ?? "")
@@ -25,7 +26,7 @@ export default async function PanelHome({
   const team = await loadTeam();
   const {
     data: items,
-    count,
+    count: queueCount,
     error,
   } = await s.db
     .from("followup_queue")
@@ -55,6 +56,7 @@ export default async function PanelHome({
     pending_events: number;
   };
   const filtered = items ?? [];
+  const total = queueCount ?? 0;
   const pending = await loadPendingData(s);
   return (
     <>
@@ -71,11 +73,16 @@ export default async function PanelHome({
             Vendido: {money(totals.sold)} · cobrado: {money(totals.collected)} ·
             entregados: {totals.delivered}
             {(ordersWithoutTotal ?? 0) > 0 && (
-              <> · {ordersWithoutTotal} pedidos sin total (no suman ni se estiman)</>
+              <>
+                {" "}
+                · {count(ordersWithoutTotal ?? 0, "pedido")} sin total (no suman
+                ni se estiman)
+              </>
             )}
           </p>
           <p>
-            {totals.pending_events} intenciones de marketing pendientes.
+            {count(totals.pending_events, "intención", "intenciones")} de
+            marketing {agree(totals.pending_events, "pendiente", "pendientes")}.
             Registro local no significa envío, aceptación ni atribución.
           </p>
         </section>
@@ -99,15 +106,18 @@ export default async function PanelHome({
         <Link href="?view=upcoming">Próximas</Link>
       </nav>
       <p>
-        {count ?? 0} pendientes en esta vista. Se actualizan al abrir o
+        {count(total, "pendiente")} en esta vista. Se actualizan al abrir o
         refrescar el panel; no envían notificaciones fuera de sesión. Página{" "}
         {page}.
       </p>
+      {params.done === "1" && (
+        <p role="status">Recordatorio completado y guardado.</p>
+      )}
       <nav aria-label="Páginas de seguimiento">
         {page > 1 && (
           <Link href={`?view=${view}&page=${page - 1}`}>Anterior</Link>
         )}{" "}
-        {page * 20 < (count ?? 0) && (
+        {page * 20 < total && (
           <Link href={`?view=${view}&page=${page + 1}`}>Siguiente</Link>
         )}
       </nav>
@@ -117,7 +127,7 @@ export default async function PanelHome({
             <h3>{f.action}</h3>
             <p>
               <Link href={`/panel/clientes/${f.customer_id}`}>
-                {f.customer_name}
+                {customerName(f.customer_name)}
               </Link>{" "}
               · {f.project_name ?? "Sin obra"} ·{" "}
               {new Date(f.due_at!).toLocaleString("es-MX", {
@@ -145,6 +155,7 @@ export default async function PanelHome({
                     type: "datetime-local",
                   },
                 ]}
+                destination={`/panel?view=${view}&page=${page}&done=1`}
                 label="Completar y guardar siguiente"
               />
             )}

@@ -21,18 +21,24 @@ export interface BusinessEvent {
   currency?: "MXN";
 }
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+const EVENT_WINDOW_SECONDS = 7 * 86400;
+// event_time is Unix seconds of the actual fact: never in the future, at most seven days old.
+export function isWithinEventWindow(eventTime: unknown, now = new Date()) {
+  const nowTime = Math.floor(now.getTime() / 1000);
+  return (
+    typeof eventTime === "number" &&
+    Number.isFinite(eventTime) &&
+    eventTime <= nowTime &&
+    eventTime >= nowTime - EVENT_WINDOW_SECONDS
+  );
+}
 export function prepareBusinessEvent(fact: BusinessEvent, now = new Date()) {
   const reasons: string[] = [];
   if (fact.imported) reasons.push("historical_import");
   if (!fact.consent) reasons.push("customer_permission_missing");
   if (!fact.actionSource) reasons.push("customer_channel_unknown");
-  const eventTime = Math.floor(new Date(fact.occurredAt).getTime() / 1000),
-    nowTime = Math.floor(now.getTime() / 1000);
-  if (
-    !Number.isFinite(eventTime) ||
-    eventTime > nowTime ||
-    eventTime < nowTime - 7 * 86400
-  )
+  const eventTime = Math.floor(new Date(fact.occurredAt).getTime() / 1000);
+  if (!isWithinEventWindow(eventTime, now))
     reasons.push("event_time_outside_window");
   const userData: Record<string, string[]> = {};
   if (fact.customerPhone) {
@@ -75,10 +81,10 @@ export function prepareBusinessEvent(fact: BusinessEvent, now = new Date()) {
       user_data: {
         ...userData,
         ...(fact.actionSource === "website"
-          ? {
-              client_user_agent: fact.customerUserAgent,
-              client_ip_address: fact.customerIp,
-            }
+          ? { client_user_agent: fact.customerUserAgent }
+          : {}),
+        ...(fact.actionSource === "website" && fact.customerIp
+          ? { client_ip_address: fact.customerIp }
           : {}),
         ...(fact.customerFbp ? { fbp: fact.customerFbp } : {}),
         ...(fact.customerFbc ? { fbc: fact.customerFbc } : {}),
