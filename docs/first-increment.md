@@ -4,7 +4,7 @@
 
 The owner's 2026-11-14 prompt is the executable contract. Both ChatGPT Library links returned login pages and the document connector reported no sessions. The detailed T00–T11 plan and subtask definitions are unavailable: do not invent their mapping or certify their completion. T12 is excluded. No commits, pushes, production migrations, imports, marketing events or deployments are authorized.
 
-Workspace: `D:/code/cej-landing-worktrees/first-increment`, branch `feat/cej-first-increment`, isolated from the clean `D:/code/cej-landing` main worktree. Base main `d294304`; inspected remote-tracking develop `5b6010bd0c5735a6a9206a76ba721556eb25b61a` (not proof of the remote's latest state).
+Workspace (removed on 2026-11-30, after the work merged into main through PRs 23 and 33): `D:/code/cej-landing-worktrees/first-increment`, branch `feat/cej-first-increment`, isolated from the clean `D:/code/cej-landing` main worktree. Base main `d294304`; inspected remote-tracking develop `5b6010bd0c5735a6a9206a76ba721556eb25b61a` (not proof of the remote's latest state; develop was later deleted and archived in the tag `archive/develop-2026-03-02`).
 
 At the owner's request, the worktree was relocated with `git worktree move` into
 the dedicated sibling folder `D:/code/cej-landing-worktrees`, following Celebra-me's
@@ -115,7 +115,7 @@ These are local slices, not fabricated T00–T11 assignments: the linked detaile
 
 ## Reproduce locally
 
-Use Docker Desktop, Node 24 and pnpm 10.30.2 from `D:/code/cej-landing-worktrees/first-increment`. The Supabase project ID remains `cej-increment`; it is a database identity, not a worktree path. API/DB ports are 55421/55422. Existing other Supabase projects are not this target.
+Use Docker Desktop, Node 24 and pnpm 10.30.2 from the primary checkout `D:/code/cej-landing` or a worktree of your own. The Supabase project ID remains `cej-increment`; it is a database identity, not a worktree path. API/DB ports are 55421/55422. Existing other Supabase projects are not this target.
 
 ```powershell
 pnpm install --frozen-lockfile
