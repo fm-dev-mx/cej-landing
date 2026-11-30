@@ -108,10 +108,13 @@ export default async function OrderDetail({
           <p key={line}>{line}</p>
         ))}
         <p>
+          Estado: <strong>{orderStatusLabels[o.order_status]}</strong>
+        </p>
+        <p>
           Venta:{" "}
           {sale.data
             ? `confirmada ${new Date(sale.data.occurred_at).toLocaleString("es-MX", { timeZone: "America/Ciudad_Juarez" })}`
-            : orderStatusLabels[o.order_status]}{" "}
+            : "sin confirmar"}{" "}
           · cobrado registrado:{" "}
           {money(
             (payments.data ?? [])
