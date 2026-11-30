@@ -265,3 +265,45 @@ test("keyboard quote capture at 360px shows live preview, searches customer with
     ),
   ).toBe(true);
 });
+
+test("panel links and buttons are at least 44px tall at 360px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const routes = [
+    "/panel",
+    "/panel/pedidos",
+    "/panel/clientes",
+    "/panel/agenda",
+    "/panel/cotizaciones",
+  ];
+  for (const route of routes) {
+    await page.goto(route);
+    const small = await page
+      .locator("a:visible, button:visible, summary:visible")
+      .evaluateAll((els) =>
+        els
+          .map((el) => ({
+            text: (el.textContent ?? "").trim().slice(0, 40),
+            height: el.getBoundingClientRect().height,
+          }))
+          .filter((e) => e.height < 43.5),
+      );
+    expect(small, `small tap targets on ${route}`).toEqual([]);
+  }
+});
+
+test("configuration shows a no-permission page to a viewer", async ({
+  page,
+}) => {
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Correo").fill("viewer-a@cej.invalid");
+  await page.getByLabel("Contraseña").fill(process.env.CEJ_TEST_PASSWORD!);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/panel$/);
+  await page.goto("/panel/configuracion");
+  await expect(
+    page.getByRole("heading", { name: "No tienes permiso" }),
+  ).toBeVisible();
+});

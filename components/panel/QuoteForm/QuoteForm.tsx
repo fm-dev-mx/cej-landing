@@ -18,6 +18,7 @@ import { money } from "@/lib/commercial/quote";
 import type { QuoteInput } from "@/lib/commercial/schemas";
 import type { CofferedSize } from "@/components/Calculator/types";
 import CommandForm from "@/components/panel/CommandForm";
+import { customerName } from "@/lib/panel/text";
 import styles from "./QuoteForm.module.scss";
 
 interface Props {
@@ -496,7 +497,8 @@ export default function QuoteForm({
                   ),
                 ].map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.display_name} · {c.primary_phone_norm ?? "sin teléfono"}
+                    {customerName(c.display_name)} ·{" "}
+                    {c.primary_phone_norm ?? "sin teléfono"}
                   </option>
                 ))}
               </select>

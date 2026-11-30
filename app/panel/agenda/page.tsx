@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { panelSession } from "@/lib/commercial/queries";
+import { orderStatusLabels } from "@/lib/schemas/internal/order-status";
+import { customerName } from "@/lib/panel/text";
 import styles from "../panel.module.scss";
 export default async function Agenda({
   searchParams,
@@ -81,7 +83,11 @@ export default async function Agenda({
                     {time(o.scheduled_window_end)}
                   </Link>
                   <p>
-                    {o.customers?.display_name} · {o.quantity_m3} m³
+                    <span className={styles.badge}>
+                      {orderStatusLabels.scheduled}
+                    </span>{" "}
+                    {customerName(o.customers?.display_name)} ·{" "}
+                    {o.quantity_m3} m³
                   </p>
                   {(orders ?? []).some(
                     (other) =>

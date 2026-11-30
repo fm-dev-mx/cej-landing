@@ -1,4 +1,5 @@
-import { requirePermission } from "@/lib/auth/requirePermission";
+import { permissionOrDenied } from "@/lib/auth/permissionOrDenied";
+import NoPermission from "@/components/panel/NoPermission";
 import ImportForm from "@/components/panel/ImportForm";
 import PendingData from "@/components/panel/PendingData";
 import { loadPendingData } from "@/lib/commercial/queries";
@@ -9,7 +10,9 @@ export default async function ImportsPage({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
-  const s = await requirePermission("import");
+  const access = await permissionOrDenied("import");
+  if (access.denied) return <NoPermission />;
+  const s = access.session;
   const p = await searchParams;
   const page = Math.max(1, Math.trunc(Number(p.page) || 1));
   const { data, count, error } = await s.db

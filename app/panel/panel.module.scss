@@ -8,6 +8,15 @@
     color: var(--c-primary);
     text-decoration: underline;
     text-underline-offset: 0.2em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
   }
   h1 {
     font-size: var(--fs-3xl);
@@ -159,7 +168,9 @@
   overflow-wrap: anywhere;
 }
 .skip {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   color: var(--c-primary);
 }
 @media (min-width: 48rem) {
