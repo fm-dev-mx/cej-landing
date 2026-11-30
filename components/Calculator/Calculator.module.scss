@@ -53,6 +53,14 @@ $glass-border: rgba(255, 255, 255, 0.1);
   }
 }
 
+// Shell without the glass card, used when the wizard sits inside another layout.
+.shellBare {
+  box-shadow: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
 /* --- Header & Progress --- */
 .header {
   display: flex;
