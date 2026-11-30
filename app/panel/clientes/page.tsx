@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { panelSession } from "@/lib/commercial/queries";
+import { count as plural, customerName } from "@/lib/panel/text";
 import styles from "../panel.module.scss";
 export default async function Customers({
   searchParams,
@@ -35,12 +36,14 @@ export default async function Customers({
         <button>Buscar</button>
       </form>
       <p>
-        {count ?? 0} clientes · página {page}
+        {plural(count ?? 0, "cliente")} · página {page}
       </p>
       <ul className={styles.list}>
         {data?.map((c) => (
           <li key={c.id}>
-            <Link href={`/panel/clientes/${c.id}`}>{c.display_name}</Link>
+            <Link href={`/panel/clientes/${c.id}`}>
+              {customerName(c.display_name)}
+            </Link>
             <p>{c.primary_phone_norm ?? "Sin teléfono conocido"}</p>
           </li>
         ))}

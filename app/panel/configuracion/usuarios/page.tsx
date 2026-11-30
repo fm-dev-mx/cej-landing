@@ -1,8 +1,11 @@
-import { requirePermission } from "@/lib/auth/requirePermission";
+import { permissionOrDenied } from "@/lib/auth/permissionOrDenied";
 import { createAdminClient } from "@/lib/supabase/server";
 import CommandForm from "@/components/panel/CommandForm";
+import NoPermission from "@/components/panel/NoPermission";
 export default async function Members() {
-  const s = await requirePermission("configure");
+  const access = await permissionOrDenied("configure");
+  if (access.denied) return <NoPermission />;
+  const s = access.session;
   const { data, error } = await createAdminClient()
     .from("company_memberships")
     .select("user_id,role,active")

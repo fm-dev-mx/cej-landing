@@ -941,7 +941,7 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
     const countElement = page.props.children.find(
       (child: { type?: string }) => child?.type === "p",
     );
-    expect(countElement.props.children[0]).toBe(0);
+    expect(countElement.props.children[0]).toBe("0 clientes");
     await expect(
       Customers({
         searchParams: Promise.resolve({ q: `Filter, (${token}).` }),

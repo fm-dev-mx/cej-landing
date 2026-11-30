@@ -24,6 +24,19 @@ it("hashes actual customer identity and never creates employee browser matching"
   expect(result.payload?.user_data).not.toHaveProperty("client_ip_address");
   expect(result.payload?.event_id).toBe(fact.eventId);
 });
+it("omits the website client IP when it is unknown instead of sending null", () => {
+  const website = {
+    ...fact,
+    actionSource: "website" as const,
+    customerSourceUrl: "https://example.test/quote",
+    customerUserAgent: "synthetic-agent",
+  };
+  const without = prepareBusinessEvent({ ...website, customerIp: null });
+  expect(without.eligible).toBe(true);
+  expect(without.payload?.user_data).not.toHaveProperty("client_ip_address");
+  const known = prepareBusinessEvent({ ...website, customerIp: "192.0.2.1" });
+  expect(known.payload?.user_data.client_ip_address).toBe("192.0.2.1");
+});
 it.each([
   { imported: true },
   { consent: false },

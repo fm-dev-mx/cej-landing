@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { panelSession, loadTeam } from "@/lib/commercial/queries";
 import CommandForm from "@/components/panel/CommandForm";
 import { money } from "@/lib/commercial/quote";
+import { count, customerName } from "@/lib/panel/text";
 import styles from "../../panel.module.scss";
 export default async function CustomerDetail({
   params,
@@ -81,7 +82,7 @@ export default async function CustomerDetail({
   return (
     <>
       <Link href="/panel/clientes">Clientes</Link>
-      <h1>{customer.data.display_name}</h1>
+      <h1>{customerName(customer.data.display_name)}</h1>
       <p>{customer.data.primary_phone_norm ?? "Sin teléfono conocido"}</p>
       <div className={styles.grid}>
         <section className={styles.card}>
@@ -182,7 +183,8 @@ export default async function CustomerDetail({
       <section className={styles.card}>
         <h2>Solicitudes reales</h2>
         <p>
-          {requests.count ?? 0} solicitudes. Se muestran las 50 más recientes.
+          {count(requests.count ?? 0, "solicitud", "solicitudes")}. Se muestran
+          las 50 más recientes.
         </p>
         <ul>
           {requests.data?.map((r) => (
@@ -226,8 +228,9 @@ export default async function CustomerDetail({
           <button>Ver historial de obra</button>
         </form>
         <p>
-          {quotes.count ?? 0} cotizaciones, {orders.count ?? 0} pedidos. Se
-          muestran los 50 más recientes de cada tipo.
+          {count(quotes.count ?? 0, "cotización", "cotizaciones")},{" "}
+          {count(orders.count ?? 0, "pedido")}. Se muestran los 50 más
+          recientes de cada tipo.
         </p>
         <ul>
           {quotes.data?.map((q) => (
