@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requirePermission } from "@/lib/auth/requirePermission";
+import { permissionOrDenied } from "@/lib/auth/permissionOrDenied";
+import NoPermission from "@/components/panel/NoPermission";
 import {
   BUSINESS_INFO,
   QUOTE_VALIDITY_DAYS,
@@ -12,7 +13,9 @@ import CommandForm from "@/components/panel/CommandForm";
 import PendingData from "@/components/panel/PendingData";
 import styles from "../panel.module.scss";
 export default async function Settings() {
-  const s = await requirePermission("approve");
+  const access = await permissionOrDenied("approve");
+  if (access.denied) return <NoPermission />;
+  const s = access.session;
   const parsed = profileSchema.safeParse(s.company.quote_profile);
   const profile = parsed.success ? parsed.data : null;
   const pending = await loadPendingData(s);

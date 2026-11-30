@@ -5,6 +5,7 @@ import {
 import Link from "next/link";
 import { listOrders } from "@/lib/commercial/queries";
 import { money } from "@/lib/commercial/quote";
+import { agree, count, customerName } from "@/lib/panel/text";
 import styles from "../panel.module.scss";
 export default async function OrdersPage({
   searchParams,
@@ -36,19 +37,19 @@ export default async function OrdersPage({
           Estado
           <select name="status" defaultValue={params.status ?? ""}>
             <option value="">Todos los pedidos</option>
-            <option value="draft">Borrador</option>
-            <option value="confirmed">Confirmado</option>
-            <option value="scheduled">Programado</option>
-            <option value="in_progress">En entrega</option>
-            <option value="completed">Entregado</option>
-            <option value="cancelled">Cancelado</option>
+            {Object.entries(orderStatusLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <button>Buscar</button>
         <Link href="/panel/pedidos">Todos los pedidos</Link>
       </form>
       <p>
-        {total} pedidos coinciden · página {page} de{" "}
+        {count(total, "pedido")} {agree(total, "coincide", "coinciden")} ·
+        página {page} de{" "}
         {Math.max(1, Math.ceil(total / 20))}
       </p>
       <ul className={styles.list}>
@@ -63,7 +64,7 @@ export default async function OrdersPage({
               {orderStatusLabels[o.order_status]}
             </span>
             <p>
-              {o.customers?.display_name ?? "Cliente pendiente"} ·{" "}
+              {customerName(o.customers?.display_name)} ·{" "}
               {o.customers?.primary_phone_norm ?? "Sin teléfono"}
             </p>
             <p>

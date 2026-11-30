@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelSession } from "@/lib/commercial/queries";
 import { money, orderAmountLines } from "@/lib/commercial/quote";
+import { customerName } from "@/lib/panel/text";
 import CommandForm from "@/components/panel/CommandForm";
 import styles from "../../panel.module.scss";
 const when = (iso: string) =>
@@ -78,8 +79,15 @@ export default async function OrderDetail({
       <h1>{o.folio}</h1>
       <section className={styles.card}>
         <p>
-          Cliente: {o.customers?.display_name ?? "Pendiente"} · obra:{" "}
-          {o.projects?.name ?? "Sin obra"}
+          Cliente:{" "}
+          {o.customer_id ? (
+            <Link href={`/panel/clientes/${o.customer_id}`}>
+              {customerName(o.customers?.display_name)}
+            </Link>
+          ) : (
+            customerName(o.customers?.display_name)
+          )}{" "}
+          · obra: {o.projects?.name ?? "Sin obra"}
         </p>
         <p>Dirección: {o.delivery_address_text}</p>
         {pendingIssues.length > 0 && (
@@ -103,7 +111,7 @@ export default async function OrderDetail({
           Venta:{" "}
           {sale.data
             ? `confirmada ${new Date(sale.data.occurred_at).toLocaleString("es-MX", { timeZone: "America/Ciudad_Juarez" })}`
-            : "sin confirmar"}{" "}
+            : orderStatusLabels[o.order_status]}{" "}
           · cobrado registrado:{" "}
           {money(
             (payments.data ?? [])
