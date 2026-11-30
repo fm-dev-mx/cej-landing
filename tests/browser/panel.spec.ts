@@ -101,13 +101,20 @@ test("customer creation and direct order confirm without deposit, schedule and p
   await page
     .getByLabel("Motivo de programación")
     .fill("Ensayo de programación por teclado");
-  await page
-    .getByLabel("Revisé los pedidos coincidentes y confirmo el cruce")
-    .check();
   await page.getByRole("button", { name: "Guardar programación" }).click();
-  await expect(
-    page.getByText("Entrega:", { exact: false }).first(),
-  ).toBeVisible();
+  // The checkbox only appears when another order overlaps this window, which
+  // depends on what earlier runs left in the local database.
+  const conflict = page.getByLabel(
+    "Revisé los pedidos coincidentes y confirmo el cruce",
+  );
+  // Case-sensitive and anchored: "entrega: pendiente" must not count.
+  const scheduled = page.getByText(/^Entrega: /);
+  await expect(conflict.or(scheduled)).toBeVisible();
+  if (await conflict.isVisible()) {
+    await conflict.check();
+    await page.getByRole("button", { name: "Guardar programación" }).click();
+  }
+  await expect(scheduled).toBeVisible();
   await page.goto(`/panel/pedidos?q=${encodeURIComponent(folio)}`);
   await page.getByRole("link", { name: folio, exact: true }).click();
   await page
@@ -283,6 +290,12 @@ test("panel links and buttons are at least 44px tall at 360px", async ({
       .locator("a:visible, button:visible, summary:visible")
       .evaluateAll((els) =>
         els
+          // The Next.js dev tools button only exists under `next dev`.
+          .filter(
+            (el) =>
+              (el.getRootNode() as ShadowRoot).host?.tagName !==
+              "NEXTJS-PORTAL",
+          )
           .map((el) => ({
             text: (el.textContent ?? "").trim().slice(0, 40),
             height: el.getBoundingClientRect().height,
