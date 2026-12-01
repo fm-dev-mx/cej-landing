@@ -263,7 +263,7 @@ export const LANDING_CONTENT = {
             {
                 question: "¿Aceptan pagos con tarjeta?",
                 answer:
-                    "Sí, aceptamos transferencias (SPEI), efectivo y tarjetas de crédito/débito. Puedes apartar con un anticipo y liquidar el resto al llegar la unidad a tu obra.",
+                    "Sí, aceptamos efectivo, tarjeta o transferencia. El pago se hace de preferencia 24 horas antes del colado, en la oficina o al hacer la volumetría (cuando aplique).",
             },
         ] as FaqItem[]
     }
