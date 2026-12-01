@@ -12,12 +12,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: 'weekly',
             priority: 1,
         },
-        // Future proofing: If you add legal pages effectively as routes later
-        // {
-        //   url: `${baseUrl}/aviso-de-privacidad`,
-        //   lastModified,
-        //   changeFrequency: 'yearly',
-        //   priority: 0.3,
-        // },
+        {
+            url: `${baseUrl}/aviso-de-privacidad`,
+            lastModified,
+            changeFrequency: 'yearly',
+            priority: 0.3,
+        },
+        {
+            url: `${baseUrl}/terminos`,
+            lastModified,
+            changeFrequency: 'yearly',
+            priority: 0.3,
+        },
     ];
 }

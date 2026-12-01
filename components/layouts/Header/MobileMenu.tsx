@@ -1,4 +1,5 @@
 // components/layouts/header/MobileMenu.tsx
+import { usePathname } from "next/navigation";
 import { type NavItem, type PhoneMeta } from "./header.types";
 import { WhatsAppIcon } from "@/components/ui/Icon/WhatsAppIcon";
 import styles from "../Header.module.scss";
@@ -20,6 +21,8 @@ export default function MobileMenu({
     phoneMeta,
     onClose,
 }: MobileMenuProps) {
+    const pathname = usePathname();
+
     return (
         <div
             id="mobile-menu"
@@ -37,7 +40,7 @@ export default function MobileMenu({
                             return (
                                 <li key={item.href}>
                                     <a
-                                        href={item.href}
+                                        href={pathname === "/" ? item.href : `/${item.href}`}
                                         className={`${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ""
                                             }`}
                                         onClick={onClose}

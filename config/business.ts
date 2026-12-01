@@ -26,6 +26,8 @@ export const WEBSITE_URL_LABEL = env.NEXT_PUBLIC_SITE_URL;
 // --- Datos Maestros del Negocio (Single Source of Truth) ---
 export const BUSINESS_INFO = {
     name: env.NEXT_PUBLIC_BRAND_NAME,
+    // Confirmada por el dueño el 2026-11-18 (docs/commercial-profile.md).
+    legalName: 'ATICO DE CHIHUAHUA S DE RL DE CV',
     email: 'contacto@concretodejuarez.com',
     address: {
         street: 'Plaza Micaela, Gómez Morín 9321, local 6',
