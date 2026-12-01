@@ -248,7 +248,7 @@ export const LANDING_CONTENT = {
             {
                 question: "¿Cuál es el pedido mínimo de concreto?",
                 answer:
-                    "Para tiro directo el mínimo es de 2 m³, y para servicio con bomba es de 3 m³. Si requieres menos cantidad, contáctanos para evaluar la disponibilidad y el cargo por 'falso flete' correspondiente.",
+                    "Para tiro directo el mínimo es de 2 m³, y para servicio con bomba es de 3 m³; la excepción son MOREST 90 y MR 42.5, con mínimo de 1 m³. Si requieres menos cantidad, contáctanos para evaluar la disponibilidad y el cargo por 'falso flete' correspondiente.",
             },
             {
                 question: "¿Con cuánto tiempo debo pedir el concreto?",

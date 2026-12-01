@@ -36,8 +36,8 @@ export default function PrivacyPage() {
                         <h2>1. Datos que tratamos</h2>
                         <ul>
                             <li><strong>Formularios del sitio:</strong> nombre, teléfono y los datos de tu cotización o pedido (producto, volumen, servicio, importes y la información que captures en la calculadora), junto con la fecha en que aceptaste este aviso.</li>
-                            <li><strong>Origen de la visita:</strong> identificadores de visitante y de sesión y, cuando existen, los datos de campaña del enlace con el que llegaste (parámetros UTM y el identificador de clic de Facebook).</li>
-                            <li><strong>Datos técnicos de navegación:</strong> dirección IP, tipo de navegador y dispositivo, páginas visitadas, interacciones y datos de rendimiento, que reciben las herramientas descritas en la sección 4 y nuestro proveedor de alojamiento.</li>
+                            <li><strong>Origen de la visita:</strong> identificadores de visitante y de sesión y, cuando existen, los datos de campaña del enlace (parámetros UTM y el identificador de clic de Facebook).</li>
+                            <li><strong>Datos técnicos de navegación:</strong> dirección IP, tipo de navegador y dispositivo, páginas visitadas, interacciones y datos de rendimiento, que reciben los servicios descritos en la sección 4 y nuestro proveedor de alojamiento.</li>
                             <li><strong>Contacto por teléfono, WhatsApp, correo, chat o en la oficina:</strong> nombre, teléfono, lo que nos escribas o nos digas y, para atender tu pedido, nombre y domicilio de la obra, dirección de entrega, cotizaciones, pedidos, seguimiento y registro de pagos (importe, forma de pago, fecha y referencia).</li>
                         </ul>
                         <p>No solicitamos datos personales sensibles.</p>
@@ -72,14 +72,15 @@ export default function PrivacyPage() {
                     </article>
 
                     <article>
-                        <h2>4. Cookies, almacenamiento del navegador y medición</h2>
+                        <h2>4. Cookies, almacenamiento del navegador, medición y contenido externo</h2>
                         <ul>
                             <li><strong>Identificador de visitante:</strong> la cookie <code>cej_visitor_id</code>, con duración de 365 días.</li>
                             <li><strong>Identificador de sesión:</strong> se guarda en tu navegador mientras dura la sesión.</li>
-                            <li><strong>Almacenamiento local:</strong> los datos de campaña de tu primera visita, tu carrito, tu historial de cálculos, un identificador y tus preferencias. Tu nombre y teléfono se guardan ahí solo si dejas activada la opción de guardar tus datos. Permanecen hasta que borres los datos del sitio en tu navegador.</li>
+                            <li><strong>Almacenamiento local:</strong> los datos de campaña del enlace, registrados la primera vez que abres el formulario de cotización de la calculadora, tu carrito, tu historial de cálculos, un identificador y tus preferencias. Tu nombre y teléfono se guardan ahí solo si dejas activada la opción de guardar tus datos. Permanecen hasta que borres los datos del sitio en tu navegador.</li>
                             <li><strong>Meta Pixel:</strong> envía a Meta desde tu navegador las visitas a las páginas, los clics para contactarnos por WhatsApp o teléfono y el envío de una solicitud (con el importe estimado, el producto o tipo de solicitud y un identificador del evento). Meta puede usar sus propias cookies y recibe datos técnicos como tu dirección IP y navegador. Los eventos que programa el sitio no incluyen tu nombre ni tu teléfono.</li>
                             <li><strong>Google Analytics:</strong> cuando está activado, mide las visitas y el uso del sitio, y puede usar sus propias cookies.</li>
                             <li><strong>Vercel Analytics y Speed Insights:</strong> miden las visitas y el rendimiento del sitio.</li>
+                            <li><strong>Mapa, video e imágenes externos:</strong> el sitio muestra un mapa de Google Maps y carga video e imágenes alojados en Cloudinary. Al cargarlos, esos servicios reciben datos técnicos como tu dirección IP, tu navegador y la página desde la que se piden, y Google puede usar sus propias cookies.</li>
                         </ul>
                     </article>
 
@@ -89,7 +90,7 @@ export default function PrivacyPage() {
                             Usamos proveedores de tecnología que tratan datos para que el sitio y nuestro registro de clientes funcionen, entre ellos Vercel (alojamiento y medición) y Supabase (base de datos).
                         </p>
                         <p>
-                            Meta y Google reciben datos mediante las herramientas de la sección 4 y los tratan además conforme a sus propias políticas: <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">política de privacidad de Meta</a> y <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">política de privacidad de Google</a>. Si nos contactas por WhatsApp, ese servicio también trata tus mensajes conforme a sus condiciones.
+                            Meta, Google y Cloudinary reciben datos mediante las herramientas y el contenido externo de la sección 4, y pueden tratarlos además conforme a sus propias políticas. Consulta la <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">política de privacidad de Meta</a> y la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">política de privacidad de Google</a>. Si nos contactas por WhatsApp, ese servicio también trata tus mensajes conforme a sus condiciones.
                         </p>
                         <p>
                             Fuera de lo anterior, no transferimos tus datos a terceros sin tu consentimiento, salvo en los casos que permite la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
