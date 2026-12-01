@@ -13,10 +13,11 @@ calculator, Meta Pixel tracking and WhatsApp lead generation. `README.md` covers
 - Keep the primary checkout at `D:/code/cej-landing`.
 - Create isolated worktrees under `D:/code/cej-landing-worktrees/<work-name>`;
   these are working directories of this repository, not separate projects.
-- The first increment uses `D:/code/cej-landing-worktrees/first-increment`,
-  branch `feat/cej-first-increment`.
-- Run each task's commands from its worktree. Use `git worktree move` when relocating
-  a worktree; stop its local processes first and preserve uncommitted/untracked files.
+- The first increment merged into `main` (PRs 23 and 33); its worktree and branch were
+  removed on 2026-11-30. Develop is archived in the tag `archive/develop-2026-03-02`.
+- Run each task's commands from the primary checkout or the task's worktree. Use
+  `git worktree move` when relocating a worktree; stop its local processes first and
+  preserve uncommitted/untracked files.
 
 ## Checks
 

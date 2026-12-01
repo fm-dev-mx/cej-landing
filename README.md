@@ -20,8 +20,8 @@ The primary checkout is `D:/code/cej-landing`. Keep isolated worktrees under
 convention as Celebra-me. Worktrees share this repository's Git history; they are
 not separate projects or deployment destinations.
 
-The first increment is on branch `feat/cej-first-increment` at
-`D:/code/cej-landing-worktrees/first-increment`. Run its commands from that folder.
+The first increment merged into `main` (PRs 23 and 33); its worktree and branch were
+removed on 2026-11-30. Run commands from the primary checkout or a worktree of your own.
 See [the execution record](docs/first-increment.md) for local setup, verification
 and remaining blockers, and [the cutover review](docs/cutover-review.md) for the
 production boundary. No production cutover has been executed.
