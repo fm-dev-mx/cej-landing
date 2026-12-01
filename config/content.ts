@@ -248,7 +248,7 @@ export const LANDING_CONTENT = {
             {
                 question: "¿Cuál es el pedido mínimo de concreto?",
                 answer:
-                    "Para tiro directo el mínimo es de 2 m³, y para servicio con bomba es de 3 m³. Si requieres menos cantidad, contáctanos para evaluar la disponibilidad y el cargo por 'falso flete' correspondiente.",
+                    "Para tiro directo el mínimo es de 2 m³, y para servicio con bomba es de 3 m³; la excepción son MOREST 90 y MR 42.5, con mínimo de 1 m³. Si requieres menos cantidad, contáctanos para evaluar la disponibilidad y el cargo por 'falso flete' correspondiente.",
             },
             {
                 question: "¿Con cuánto tiempo debo pedir el concreto?",
@@ -263,7 +263,7 @@ export const LANDING_CONTENT = {
             {
                 question: "¿Aceptan pagos con tarjeta?",
                 answer:
-                    "Sí, aceptamos transferencias (SPEI), efectivo y tarjetas de crédito/débito. Puedes apartar con un anticipo y liquidar el resto al llegar la unidad a tu obra.",
+                    "Sí, aceptamos efectivo, tarjeta o transferencia. El pago se hace de preferencia 24 horas antes del colado, en la oficina o al hacer la volumetría (cuando aplique).",
             },
         ] as FaqItem[]
     }

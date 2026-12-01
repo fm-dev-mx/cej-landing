@@ -141,7 +141,16 @@ export default function CheckoutModal({ isOpen, onClose }: Props) {
           <div className={styles.legal}>
             <label>
               <input type="checkbox" required disabled={isPending} />
-              <span>Acepto el aviso de privacidad</span>
+              <span>
+                Acepto el{" "}
+                <a
+                  href="/aviso-de-privacidad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  aviso de privacidad
+                </a>
+              </span>
             </label>
           </div>
 

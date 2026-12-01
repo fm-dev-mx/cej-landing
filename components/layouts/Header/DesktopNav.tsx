@@ -1,4 +1,5 @@
 // components/layouts/header/DesktopNav.tsx
+import { usePathname } from "next/navigation";
 import { type NavItem } from "./header.types";
 import styles from "../Header.module.scss";
 
@@ -11,6 +12,8 @@ export default function DesktopNav({
     navItems,
     activeSectionId,
 }: DesktopNavProps) {
+    const pathname = usePathname();
+
     return (
         <nav className={styles.nav}>
             <ul className={styles.navList}>
@@ -22,7 +25,7 @@ export default function DesktopNav({
                     return (
                         <li key={item.href} className={styles.navItem}>
                             <a
-                                href={item.href}
+                                href={pathname === "/" ? item.href : `/${item.href}`}
                                 className={`${styles.navLink} ${isActive ? styles.navLinkActive : ""
                                     }`}
                             >

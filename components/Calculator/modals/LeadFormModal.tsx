@@ -167,7 +167,7 @@ function LeadFormContent({
               disabled={isPending}
             />
             <p className={styles.phoneHint}>
-              Sin spam. Solo para coordinar la entrega.
+              Lo usamos para atender tu cotización y coordinar la entrega.
             </p>
           </div>
 
