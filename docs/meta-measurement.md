@@ -108,4 +108,12 @@ All are needed before the first external test. Never commit a token or test code
 | 7   | Specific authorization for the external test: which company, dataset and facts                                                                                                                                                                                                                                      | Owner                                              |
 | 8   | After 1–7: a real HTTP transport with a timeout, a verified `marketing_destinations` row (`dataset_id`, `api_version`, `verified`, `enabled`, `test_only`), and a way to build payloads and set rows to `ready`                                                                                                     | Development                                        |
 
+### Rehearsal test status (2026-12-02)
+
+- Prerequisites 1–4 and 6 are provided (dataset «CEJ ensayo» `1905174943820664`; token and test code in the secret store; T1636 review merged in PR 37). Paco authorized one test on 2026-12-02: his own request, company CEJ, only that dataset. Production, other datasets and other people's data stay out.
+- **Not yet run.** The agent may not read the secret store, so the token and test code are not available to it. The step needs Paco, in his own shell.
+- The test uses [`scripts/meta-test-event.mjs`](../scripts/meta-test-event.mjs), not the dispatcher (prerequisite 8, the real transport, is still open). It sends one `Lead` (`action_source: website`, hashed phone or email, event ID `test:t1423:<uuid>`) to the hard-coded dataset with `test_event_code`. Dry run by default; `--send` calls Meta. Variables: `META_TEST_TOKEN`, `META_TEST_EVENT_CODE`, `META_TEST_PHONE` or `META_TEST_EMAIL`, `META_TEST_SOURCE_URL` (verified domain), optional `META_TEST_USER_AGENT`, `META_API_VERSION` (default `v27.0`).
+- Dry run was checked locally with dummy values (payload shape, hashing, missing-variable exit). No call to Meta has been made.
+- Evidence still to record: HTTP status, `events_received`, `fbtrace_id`, and a screenshot or note of the event in Events Manager → Test events (can take up to 20 minutes).
+
 Production sending is outside this list. It needs a separate decision, because the database currently makes a production destination impossible.
