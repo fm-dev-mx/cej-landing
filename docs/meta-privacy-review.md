@@ -24,7 +24,7 @@ State: **Meets**, **Partial**, **Fails**, **Not applicable**. Paths are relative
 | M4  | The notice must explain how to opt out of ad targeting and where (examples: aboutads.info/choices)                              | **Fails**                   | `page.tsx:70` admits there is no opt-out control and points to browser settings and the ad preferences of Meta and Google, with no link. No link to aboutads.info/choices or any equivalent.                                                                                                                                                                                                                                                                                                                                                                                |
 | M5  | Verifiable prior consent where the law requires it for cookies and device storage (the Terms' example is the EU)                | **Not decided**             | The Pixel and Google Analytics load `afterInteractive` with no consent step (`app/(marketing)/tracking.tsx:10-27`), only gated by `NODE_ENV` and the IDs (`tracking.tsx:7`). The Terms do not say whether Mexico requires it. LFPDPPP treats consent for non-sensitive data as implied once the notice is available, with a way to refuse secondary purposes; the lawyer must confirm that this covers third-party advertising cookies. Owner decision, see decision 3 below.                                                                                               |
 | M6  | No data about children under 13 (1.h.i)                                                                                         | **Partial**                 | The forms capture only name and phone (`LeadFormModal.tsx:93-106`) for a business-to-business concrete sale. No age screen and the notice is silent. Low risk; the draft adds one sentence.                                                                                                                                                                                                                                                                                                                                                                                 |
-| M7  | No health, financial or other sensitive data (1.h.iv); event names and criteria must not imply them                             | **Meets**                   | The notice says no sensitive data is requested (`page.tsx:43`). Events carry value, `MXN`, product and `content_category` only (`lib/pixel.ts:74-79,101-104`). Payments are recorded in the panel, never sent to Meta (`docs/meta-measurement.md:16`).                                                                                                                                                                                                                                                                                                                      |
+| M7  | No health, financial or other sensitive data (1.h.iv); event names and criteria must not imply them                             | **Meets**                   | The notice says no sensitive data is requested (`page.tsx:43`). Events carry value, `MXN`, product and `content_category` only (`lib/pixel.ts:74-79,101-104`). Payments (collections) are recorded in the panel, never sent to Meta (`docs/meta-measurement.md:16`); the confirmed order's value is sent as `Purchase` (`lib/commercial/marketing.ts:95-97`), so the notice must disclose it.                                                                                                                                                                               |
 | M8  | No unhashed contact data (1.a.i, 1.h.ii)                                                                                        | **Meets**                   | The Pixel init has no advanced matching (`tracking.tsx:26`) and the events carry no name or phone (`lib/pixel.ts:29-105`). The server hash is SHA-256 (`lib/commercial/marketing.ts:23`); `normalizePhone` has a known 10-digit assumption (`docs/meta-measurement.md:40`).                                                                                                                                                                                                                                                                                                 |
 | M9  | Server events send hashed contact data that the notice describes                                                                | **Fails (when CAPI is on)** | `page.tsx:80` says "los eventos que programa el sitio no incluyen tu nombre ni tu teléfono". That is true for the Pixel only. A server `Lead` carries a hashed phone or email by design (`docs/meta-measurement.md:38`). The notice must be changed **before** any real event leaves the server, including the rehearsal if it uses real people's data.                                                                                                                                                                                                                     |
 | M10 | A person may get a copy of the data Meta holds about them (1.d)                                                                 | **Meets**                   | Meta's own obligation; the notice points to Meta's privacy policy (`page.tsx:93`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -63,15 +63,38 @@ Follow-up development, none of it done here: show the notice link on `app/(app)`
 
 ## Draft 1: notice changes (Spanish, for approval)
 
-Replace the "Medición y publicidad" bullet of section 3 and the "Meta Pixel" bullet of section 4, and add two sentences to section 1:
+Add a secondary purpose to section 2, replace the "Medición y publicidad" bullet of section 3 and the "Meta Pixel" bullet of section 4, and add one sentence each to sections 1 and 5. `{nombre}` is `BUSINESS_INFO.name` (from `NEXT_PUBLIC_BRAND_NAME`), never a hard-coded string. Update the «Última actualización» date when the text is published.
+
+Second review against the code (2026-12-01) changed the first version:
+
+- It now discloses the order value: `Purchase` carries it (`lib/commercial/marketing.ts:95-97`).
+- It now lists the IP, browser, page and Meta cookies that server events send (`marketing.ts:81-94`).
+- It now covers sales by phone, chat or in person (`marketing.ts:13-14`).
+- It names the email only "if given", because the forms collect none.
+- It drops the claim that Google shows ads, because only Google Analytics is installed (`app/(marketing)/tracking.tsx`).
+- It names the ad settings correctly.
+- It replaces «cifrado» with an irreversible code, because a hash is not encryption.
+
+**Sección 2, nueva finalidad secundaria:**
+
+> Mostrarte anuncios de {nombre} en Facebook e Instagram, incluidos anuncios basados en tus visitas a este sitio.
 
 **Sección 3, viñeta «Medición y publicidad»:**
 
-> **Medición y publicidad:** usamos herramientas de Meta y de Google para medir nuestras visitas y para mostrar anuncios a personas que visitaron el sitio. Puedes dejar de recibir anuncios dirigidos en tu cuenta de Meta (Configuración de anuncios) y de Google (Configuración de anuncios), o en las páginas de la industria [aboutads.info/choices](https://www.aboutads.info/choices) y [youronlinechoices.eu](https://www.youronlinechoices.eu). También puedes bloquear o borrar las cookies desde tu navegador. Si quieres que dejemos de enviar tus datos de contacto a Meta, escribe a {correo} y lo haremos en el plazo de la sección 6.
+> **Medición y publicidad:** usamos Meta Pixel y Google Analytics para medir nuestras visitas, y Meta puede usar esos datos para mostrarte anuncios de {nombre}. Este sitio no tiene un botón para apagarlas, pero puedes limitar los anuncios en tus [Preferencias de anuncios de Meta](https://www.facebook.com/adpreferences) y en [Mi Centro de anuncios de Google](https://myadcenter.google.com), bloquear o borrar las cookies desde tu navegador o usar un bloqueador de rastreo. Si quieres que dejemos de enviar tus datos a Meta, escribe a {correo} y lo haremos en el plazo de la sección 6.
 
 **Sección 4, viñeta «Meta Pixel»:**
 
-> **Meta Pixel y API de Conversiones de Meta:** desde tu navegador enviamos a Meta las páginas que visitas, los clics para contactarnos por WhatsApp o teléfono y el envío de una solicitud (con el importe estimado, el producto o tipo de solicitud y un identificador del evento). Meta usa estos datos para medir resultados y para dirigir y entregar anuncios, y puede usar sus propias cookies y recibir tu dirección IP y navegador. Si nos diste tu permiso para publicidad, también enviamos desde nuestros servidores a Meta tu teléfono o correo en forma cifrada (hash) junto con el hecho de que hiciste una solicitud o pedido, para que Meta pueda medir los resultados de nuestros anuncios. No enviamos datos de salud, financieros ni de menores de edad.
+> **Meta Pixel y API de Conversiones de Meta:** desde tu navegador enviamos a Meta las páginas que visitas, los clics para contactarnos por WhatsApp o teléfono y el envío de una solicitud (con el importe estimado, el producto o tipo de solicitud y un identificador del evento). Meta puede usar sus propias cookies y recibir tu dirección IP y los datos de tu navegador, y usa esta información para medir resultados y para dirigir y entregar anuncios.
+>
+> Si nos das tu permiso para publicidad, cuando haces una solicitud o confirmas un pedido (en el sitio, por teléfono, por WhatsApp o en persona) también enviamos a Meta desde nuestros servidores:
+>
+> - tu teléfono, y tu correo si nos lo diste, convertidos en un código que no se puede revertir (hash);
+> - el importe del pedido;
+> - si fue en el sitio: la página, tu dirección IP y tu navegador;
+> - las cookies de Meta de tu navegador, si las hay.
+>
+> Así Meta puede medir los resultados de nuestros anuncios. Nunca enviamos datos de salud, datos de menores de edad ni datos de tarjetas o cuentas bancarias.
 
 **Sección 1, al final de «No solicitamos datos personales sensibles»:**
 
@@ -87,7 +110,7 @@ Replace the "Medición y publicidad" bullet of section 3 and the "Meta Pixel" bu
 
 A second, unchecked checkbox in the quote and order forms, **separate** from the privacy checkbox, never required to send the request, stored with its own timestamp:
 
-> ☐ Autorizo que Concreto de Juárez use mi teléfono o correo, cifrados, para medir y mejorar su publicidad con Meta (Facebook e Instagram), y para mostrarme anuncios. Puedo retirar mi permiso cuando quiera escribiendo a {correo}. No es necesario para recibir mi cotización. [Aviso de privacidad](/aviso-de-privacidad).
+> ☐ Acepto que {nombre} comparta mi teléfono o correo con Meta, en un código que no se puede revertir, para medir sus anuncios y mostrarme publicidad en Facebook e Instagram. Es opcional y puedo retirarlo cuando quiera escribiendo a {correo}. [Aviso de privacidad](/aviso-de-privacidad)
 
 Rules for implementation, not for this task: the box starts unchecked; the stored value is a boolean plus time; no server event is eligible without it (already enforced by `lib/commercial/marketing.ts:38`); withdrawing it moves any pending event out of `ready`.
 
