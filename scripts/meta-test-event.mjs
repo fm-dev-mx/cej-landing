@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // One-off Meta Conversions API rehearsal (T1423). Sends ONE Lead to the "CEJ ensayo"
-// dataset with the Test Events code. Production datasets are refused.
+// dataset with the Test Events code. The dataset ID is hard-coded: no variable can change it.
 //
 // Dry run (default, no network):  node scripts/meta-test-event.mjs
 // Real send:                      node scripts/meta-test-event.mjs --send
@@ -36,7 +36,9 @@ if (missing.length) {
 const userData = {};
 if (env.META_TEST_PHONE) {
   let digits = env.META_TEST_PHONE.replace(/\D/g, "").replace(/^0+/, "");
-  if (digits.length === 10) digits = `52${digits}`; // Mexican number, same rule as normalizePhone
+  // Same rule as lib/phone.ts normalizePhone
+  if (digits.length === 10) digits = `52${digits}`;
+  else if (/^521\d{10}$/.test(digits)) digits = `52${digits.slice(3)}`;
   userData.ph = [sha(digits)];
 }
 if (env.META_TEST_EMAIL)
@@ -59,23 +61,45 @@ const url = `https://graph.facebook.com/${version}/${DATASET_ID}/events`;
 console.log(`Destination: ${url}`);
 console.log(
   "Payload:",
-  JSON.stringify({ ...body, test_event_code: "***" }, null, 2),
+  JSON.stringify(
+    {
+      ...body,
+      data: [
+        {
+          ...event,
+          user_data: {
+            ...userData,
+            ph: userData.ph && ["<sha256 hidden>"],
+            em: userData.em && ["<sha256 hidden>"],
+          },
+        },
+      ],
+      test_event_code: "***",
+    },
+    null,
+    2,
+  ),
 );
 if (!send) {
   console.log("Dry run only. Add --send to call Meta.");
   process.exit(0);
 }
 
-const response = await fetch(
-  `${url}?access_token=${encodeURIComponent(env.META_TEST_TOKEN)}`,
-  {
+let response;
+try {
+  response = await fetch(url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${env.META_TEST_TOKEN}`,
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
-  },
-);
-const text = await response.text();
+  });
+} catch (error) {
+  console.error(`Request failed: ${error?.name}: ${error?.message}`);
+  process.exit(1);
+}
 console.log(`HTTP ${response.status}`);
-console.log(text); // events_received, messages, fbtrace_id (no secrets in the response)
+console.log(await response.text()); // events_received, messages, fbtrace_id
 process.exit(response.ok ? 0 : 1);
