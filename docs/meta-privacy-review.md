@@ -91,7 +91,8 @@ Second review against the code (2026-12-01) changed the first version:
 >
 > - tu teléfono, y tu correo si nos lo diste, convertidos en un código que no se puede revertir (hash);
 > - el importe del pedido;
-> - si fue en el sitio: la página, tu dirección IP, tu navegador y las cookies de Meta.
+> - si fue en el sitio: la página, tu dirección IP y tu navegador;
+> - las cookies de Meta de tu navegador, si las hay.
 >
 > Así Meta puede medir los resultados de nuestros anuncios. Nunca enviamos datos de salud, datos de menores de edad ni datos de tarjetas o cuentas bancarias.
 
