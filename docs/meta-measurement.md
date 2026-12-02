@@ -110,7 +110,7 @@ All are needed before the first external test. Never commit a token or test code
 
 ### Rehearsal test status (2026-12-02)
 
-- Prerequisites 1–4 and 6 are provided (dataset «CEJ ensayo» `1905174943820664`; token and test code in the secret store; T1636 review merged in PR 37). Paco authorized one test on 2026-12-02: his own request, company CEJ, only that dataset. Production, other datasets and other people's data stay out.
+- Prerequisites 1–4 and 6 are provided (dataset «CEJ ensayo» `1905174943820664`; token and test code in the secret store; T1636 review merged in PR 37). Paco authorized the test on 2026-12-02 (a second send was approved after the first): his own request, company CEJ, only that dataset. Production, other datasets and other people's data stay out.
 - **Run on 2026-12-02 by Paco, in his own shell** (the agent may not read the secret store). Two sends, both to dataset `1905174943820664` only:
   1. 09:11 (UTC−7): HTTP 200, `events_received: 1`, `fbtrace_id` `AXZkZ94YYuS61j85_o5lXRV`. Meta warned that the test code did not match an active Test Events session for `website` events, so the event was received but not shown in Test Events. Paco approved a second send.
   2. 09:17 (UTC−7): HTTP 200, `events_received: 1`, no messages, `fbtrace_id` `A-ttYLE0WbT3mKVAJy0rN_Y`. Code taken from Test Events with the source set to **Website**. Paco confirmed the `Lead` appears in Events Manager → Test events.
