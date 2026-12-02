@@ -8,12 +8,12 @@ Checked against Meta's official pages on 2026-11-29 (task T1423). Unless a line 
 
 ## Business fact to event
 
-| CEJ fact | Meta event | Event ID | Event time |
-| --- | --- | --- | --- |
-| Customer request captured on the website | `Lead` | The browser's request ID, shared by Pixel and server | Capture time |
-| Customer request recorded in the panel | `Lead` | `request:<company>:<idempotency key>` | The time staff recorded for the request |
-| Accepted offer confirmed as an order by CEJ | `Purchase`, with `value` and `currency` (`MXN`) | `sale:<order id>` | First confirmation time |
-| Calculation, quote saved, copy, download, share, export, import, payment, delivery, test data | None | — | — |
+| CEJ fact                                                                                      | Meta event                                      | Event ID                                             | Event time                              |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- | --------------------------------------- |
+| Customer request captured on the website                                                      | `Lead`                                          | The browser's request ID, shared by Pixel and server | Capture time                            |
+| Customer request recorded in the panel                                                        | `Lead`                                          | `request:<company>:<idempotency key>`                | The time staff recorded for the request |
+| Accepted offer confirmed as an order by CEJ                                                   | `Purchase`, with `value` and `currency` (`MXN`) | `sale:<order id>`                                    | First confirmation time                 |
+| Calculation, quote saved, copy, download, share, export, import, payment, delivery, test data | None                                            | —                                                    | —                                       |
 
 This mapping is CEJ's decision to confirm, not something Meta prescribes. Meta describes `Lead` as a completed sign-up and `Purchase` as a completed purchase or checkout; no page read says which event a quote or delivery request maps to. `Purchase` here is a commercial fact, independent of collection and delivery. `Contact` stays a browser-only click signal and creates no outbox row. ([Pixel standard events](https://developers.facebook.com/docs/meta-pixel/reference))
 
@@ -26,10 +26,10 @@ This mapping is CEJ's decision to confirm, not something Meta prescribes. Meta d
 - `action_source` must be the real channel, and using the API means agreeing that it is accurate. Documented values: `email`, `website`, `app`, `phone_call`, `chat`, `physical_store`, `system_generated`, `business_messaging`, `other`. ([server event](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event))
 - `website` events also need `event_source_url` (it should match the verified domain) and `client_user_agent`. A customer's phone call or counter visit is not a `website` event. ([server event](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event), [best practices](https://developers.facebook.com/documentation/ads-commerce/conversions-api/best-practices))
 
-| CEJ channel (panel and website) | `action_source` |
-| --- | --- |
-| `website`, `phone_call`, `physical_store`, `chat`, `other` | Same value |
-| Unknown (`null`) | None: the event stays ineligible |
+| CEJ channel (panel and website)                            | `action_source`                  |
+| ---------------------------------------------------------- | -------------------------------- |
+| `website`, `phone_call`, `physical_store`, `chat`, `other` | Same value                       |
+| Unknown (`null`)                                           | None: the event stays ineligible |
 
 CEJ does not use `email`, `app`, `system_generated` or `business_messaging`. The last one is for conversations started from click-to-Messenger, Instagram or WhatsApp ads and has its own rules: `messaging_channel` and channel identifiers in every sample, other event names (`LeadSubmitted`, not `Lead`), extra token permissions and no deduplication by Meta. A WhatsApp sale must not be relabelled as `business_messaging` without designing that integration. ([business messaging](https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging))
 
@@ -97,15 +97,15 @@ Unit tests cover both. The transport in tests is synthetic: it proves local beha
 
 All are needed before the first external test. Never commit a token or test code.
 
-| # | Prerequisite | Who provides it |
-| --- | --- | --- |
-| 1 | For each company, a dedicated rehearsal Pixel or dataset, separate from production, and access to its Events Manager | Owner |
-| 2 | Confirmation of the mapping: request → `Lead`, confirmed order → `Purchase` | Owner |
-| 3 | Test Events code for that dataset | Owner |
-| 4 | Access token for that dataset, loaded by the owner into the secret store | Owner |
-| 5 | Eligibility data for the events to test: explicit customer permission, the customer's own phone or email that can match a Meta account (Meta may discard test events that do not), and the real channel. `website` also needs source URL and user agent, with the domain verified. `Purchase` needs value and `MXN` | Owner and customer; capturing it needs development |
-| 6 | Privacy notice and consent text checked against Meta's terms and the applicable law | Owner |
-| 7 | Specific authorization for the external test: which company, dataset and facts | Owner |
-| 8 | After 1–7: a real HTTP transport with a timeout, a verified `marketing_destinations` row (`dataset_id`, `api_version`, `verified`, `enabled`, `test_only`), and a way to build payloads and set rows to `ready` | Development |
+| #   | Prerequisite                                                                                                                                                                                                                                                                                                        | Who provides it                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 1   | For each company, a dedicated rehearsal Pixel or dataset, separate from production, and access to its Events Manager                                                                                                                                                                                                | Owner                                              |
+| 2   | Confirmation of the mapping: request → `Lead`, confirmed order → `Purchase`                                                                                                                                                                                                                                         | Owner                                              |
+| 3   | Test Events code for that dataset                                                                                                                                                                                                                                                                                   | Owner                                              |
+| 4   | Access token for that dataset, loaded by the owner into the secret store                                                                                                                                                                                                                                            | Owner                                              |
+| 5   | Eligibility data for the events to test: explicit customer permission, the customer's own phone or email that can match a Meta account (Meta may discard test events that do not), and the real channel. `website` also needs source URL and user agent, with the domain verified. `Purchase` needs value and `MXN` | Owner and customer; capturing it needs development |
+| 6   | Privacy notice and consent text checked against Meta's terms and the applicable law. Review and drafts to approve: [meta-privacy-review.md](meta-privacy-review.md) (T1636)                                                                                                                                         | Owner                                              |
+| 7   | Specific authorization for the external test: which company, dataset and facts                                                                                                                                                                                                                                      | Owner                                              |
+| 8   | After 1–7: a real HTTP transport with a timeout, a verified `marketing_destinations` row (`dataset_id`, `api_version`, `verified`, `enabled`, `test_only`), and a way to build payloads and set rows to `ready`                                                                                                     | Development                                        |
 
 Production sending is outside this list. It needs a separate decision, because the database currently makes a production destination impossible.
