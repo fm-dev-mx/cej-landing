@@ -58,10 +58,11 @@ const body = { data: [event], test_event_code: env.META_TEST_EVENT_CODE };
 const version = env.META_API_VERSION ?? "v27.0";
 const url = `https://graph.facebook.com/${version}/${DATASET_ID}/events`;
 
-console.log(`Destination: ${url}`);
-console.log(
-  "Payload:",
-  JSON.stringify(
+const out = (text) => process.stdout.write(`${text}\n`);
+
+out(`Destination: ${url}`);
+out(
+  `Payload: ${JSON.stringify(
     {
       ...body,
       data: [
@@ -78,10 +79,10 @@ console.log(
     },
     null,
     2,
-  ),
+  )}`,
 );
 if (!send) {
-  console.log("Dry run only. Add --send to call Meta.");
+  out("Dry run only. Add --send to call Meta.");
   process.exit(0);
 }
 
@@ -100,6 +101,6 @@ try {
   console.error(`Request failed: ${error?.name}: ${error?.message}`);
   process.exit(1);
 }
-console.log(`HTTP ${response.status}`);
-console.log(await response.text()); // events_received, messages, fbtrace_id
+out(`HTTP ${response.status}`);
+out(await response.text()); // events_received, messages, fbtrace_id
 process.exit(response.ok ? 0 : 1);
