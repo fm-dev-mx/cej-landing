@@ -48,6 +48,7 @@ function LeadFormContent({
   const [phone, setPhone] = useState(user.phone ?? "");
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [saveMyData, setSaveMyData] = useState(true);
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState<{
     message: string;
     isApiError: boolean;
@@ -95,6 +96,7 @@ function LeadFormContent({
       phone: cleanPhone,
       quote: quoteDetails,
       privacy_accepted: true,
+      website,
       visitor_id: identity?.visitorId,
       session_id: identity?.sessionId,
       utm_source: identity?.utm_source,
@@ -143,6 +145,17 @@ function LeadFormContent({
         </header>
 
         <form className={styles.form} onSubmit={handleSubmit}>
+          {/* Honeypot: invisible to people, bots fill it. */}
+          <div aria-hidden="true" className={styles.honeypot}>
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+          </div>
           <Input
             label="Nombre completo"
             placeholder="Ej. Juan Pérez"

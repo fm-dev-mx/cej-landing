@@ -34,6 +34,9 @@ export async function submitLead(payload: LeadData): Promise<SubmitLeadResult> {
     };
   }
 
+  // Honeypot: bots fill the hidden field; pretend success and store nothing.
+  if (parseResult.data.website?.trim()) return { success: true };
+
   if (!supabase) {
     console.error("SERVER ERROR: Supabase credentials missing.");
     return {
@@ -43,6 +46,8 @@ export async function submitLead(payload: LeadData): Promise<SubmitLeadResult> {
   }
 
   const data = parseResult.data;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { website: _website, ...rest } = data;
   let phoneNorm: string | null;
   try {
     phoneNorm = normalizePhone(data.phone);
@@ -87,7 +92,7 @@ export async function submitLead(payload: LeadData): Promise<SubmitLeadResult> {
         "cej_capture_web_request",
         {
           host: hostname,
-          p: { ...data, phone_norm: phoneNorm, quote_data: quoteData },
+          p: { ...rest, phone_norm: phoneNorm, quote_data: quoteData },
         },
       );
       if (error)

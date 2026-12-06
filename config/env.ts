@@ -53,9 +53,11 @@ if (!parsed.success && process.env.NODE_ENV !== 'test') {
         '❌ Invalid environment variables:',
         JSON.stringify(parsed.error.format(), null, 4)
     );
-    // In production, we might want to throw to stop the build.
-    // For dev/robustness, we'll return the default empty values if parsing fails,
-    // but the error log above is critical.
+    // Fail closed in production: never run with unvalidated configuration.
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('Invalid environment variables: refusing to start in production.');
+    }
+    // In dev we fall back to the raw values to allow partial setups.
 }
 
 export const env = parsed.success
