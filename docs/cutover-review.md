@@ -30,3 +30,5 @@ This is a review gate, not authorization to change production. The candidate mig
 - After any recovery, rerun company isolation, accepted revision totals, payment summaries, agenda versions and public lead/WhatsApp preparation. Record observed outcomes and residual differences before reopening writes.
 
 Current status: local replay and synthetic persistence evidence exist; the real source, real target diff, restore rehearsal, operator acceptance and owner authorization do not. The production cutover is blocked and has not been executed.
+
+The reviewable package that builds on this gate list is [`cutover-package.md`](cutover-package.md) (migration order, go/no-go checklist, recovery, exact blockers).
