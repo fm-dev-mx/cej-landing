@@ -194,13 +194,14 @@ interface SheetContext {
 
 function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx: SheetContext): XlsxSheet {
   const rows = new Map<number, XlsxRow>();
+  const hiddenRows = new Set<number>();
   const merges: string[] = [];
   const sharedFormulas = new Map<string, { formula: string; col: number; row: number }>();
   let rowCount = 0,
     columnCount = 0,
     rowNumber = 0,
     col = 0;
-  let row: XlsxRow | undefined;
+  let inRow = false;
   let cell: { type: string; style: number; value: string; inline: string; formula?: string; sharedId?: string; isShared: boolean } | null = null;
 
   const put = (target: XlsxRow, column: number, value: XlsxValue) => {
@@ -212,11 +213,11 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
   };
   const rowAt = (n: number) => {
     let r = rows.get(n);
-    if (!r) rows.set(n, (r = { number: n, hidden: false, cells: new Map() }));
+    if (!r) rows.set(n, (r = { number: n, hidden: hiddenRows.has(n), cells: new Map() }));
     return r;
   };
   const finishCell = () => {
-    if (!cell || !row) return;
+    if (!cell || !inRow) return;
     const { type, value } = cell;
     const hasValue = value !== "" || (type === "inlineStr" && cell.inline !== "");
     let scalar: XlsxScalar | undefined;
@@ -240,7 +241,7 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
     }
     const value_: XlsxValue | undefined =
       formula !== undefined ? (scalar === undefined ? { formula } : { formula, result: scalar }) : scalar;
-    if (value_ !== undefined) put(row, col, value_);
+    if (value_ !== undefined) put(rowAt(rowNumber), col, value_);
   };
 
   parseXml(strFromU8(xml), {
@@ -249,9 +250,11 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
       if (t.name === "row") {
         const n = Number(a.r);
         rowNumber = Number.isInteger(n) && n > rowNumber ? n : rowNumber + 1;
+        // Rows are created only when a cell lands in them, but a row past the limit fails even if empty.
+        if (rowNumber > ctx.limits.maxRows) throw new Error(LIMIT_ERROR);
         col = 0;
-        row = rowAt(rowNumber);
-        row.hidden = a.hidden === "1" || a.hidden === "true";
+        inRow = true;
+        if (a.hidden === "1" || a.hidden === "true") hiddenRows.add(rowNumber);
       } else if (t.name === "c") {
         const ref = a.r ? splitRef(a.r) : null;
         col = ref ? ref.col : col + 1;
@@ -276,7 +279,7 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
       else if (tagName === "c") {
         finishCell();
         cell = null;
-      } else if (tagName === "row") row = undefined;
+      } else if (tagName === "row") inRow = false;
     },
   });
   // A merged range shows its top-left value in every cell of the range, as Excel displays it.

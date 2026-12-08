@@ -141,6 +141,21 @@ describe("readXlsx", () => {
     );
   });
 
+  it("keeps a hidden row that only holds merged values and refuses oversized ranges or empty rows", () => {
+    const withMerge = (xml: string, ref: string) =>
+      zipParts({
+        ...unzip(workbook({ sheets: [{ name: "H", xml }] })),
+        "xl/worksheets/sheet0.xml": `<worksheet ${NS}><sheetData>${xml}</sheetData><mergeCells><mergeCell ref="${ref}"/></mergeCells></worksheet>`,
+      });
+    const sheet = readXlsx(withMerge(`<row r="1"><c r="A1"><v>5</v></c></row><row r="2" hidden="1"/>`, "A1:A2"), LIMITS)[0];
+    expect(sheet.rows.map((r) => [r.number, r.hidden, r.cells.get("A")])).toEqual([
+      [1, false, 5],
+      [2, true, 5],
+    ]);
+    expect(() => readXlsx(withMerge(`<row r="1"><c r="A1"><v>5</v></c></row>`, "A1:A1048576"), LIMITS)).toThrow("workbook_limit");
+    expect(() => cells(`<row r="101"/>`)).toThrow("workbook_limit");
+  });
+
   it("rejects files that are not workbooks", () => {
     expect(() => readXlsx(zipParts({ "a.xml": "<a/>" }), LIMITS)).toThrow("workbook_invalid");
     expect(() => readXlsx(new TextEncoder().encode("no es un zip"), LIMITS)).toThrow("workbook_invalid");
