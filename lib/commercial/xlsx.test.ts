@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { strFromU8, unzipSync } from "fflate";
 import { zipParts } from "@/tests/helpers/xlsx";
 import { columnLetter, readXlsx, shiftFormula } from "./xlsx";
 
@@ -31,6 +32,8 @@ function workbook(opts: {
   });
   return zipParts(parts);
 }
+const unzip = (zip: Uint8Array) =>
+  Object.fromEntries(Object.entries(unzipSync(zip)).map(([k, v]) => [k, strFromU8(v)]));
 const cells = (xml: string, extra: Partial<Parameters<typeof workbook>[0]> = {}) =>
   readXlsx(workbook({ sheets: [{ name: "Hoja", xml }], ...extra }), LIMITS)[0];
 
@@ -95,6 +98,39 @@ describe("readXlsx", () => {
     expect(hidden.state).toBe("veryHidden");
   });
 
+  it("fills every cell of a merged range with its top-left value", () => {
+    const xml = `<row r="2"><c r="A2" t="inlineStr"><is><t>F-1</t></is></c><c r="D2"><v>2</v></c></row><row r="3"><c r="D3"><v>3</v></c></row>`;
+    const parts = workbook({ sheets: [{ name: "H", xml }] });
+    const sheet = readXlsx(
+      zipParts({
+        ...Object.fromEntries(Object.entries(unzip(parts))),
+        "xl/worksheets/sheet0.xml": `<worksheet ${NS}><sheetData>${xml}</sheetData><mergeCells><mergeCell ref="A2:B4"/></mergeCells></worksheet>`,
+      }),
+      LIMITS,
+    )[0];
+    expect(sheet.rows.map((r) => [r.number, Object.fromEntries(r.cells)])).toEqual([
+      [2, { A: "F-1", B: "F-1", D: 2 }],
+      [3, { A: "F-1", B: "F-1", D: 3 }],
+      [4, { A: "F-1", B: "F-1" }],
+    ]);
+  });
+
+  it("tolerates invalid row numbers, ISO date cells and prefixed elements", () => {
+    const sheet = cells(`<row r="x"><c t="d"><v>2026-03-02T00:00:00Z</v></c></row><row r="abc"><c><v>1</v></c></row>`);
+    expect(sheet.rows.map((r) => [r.number, r.cells.get("A")])).toEqual([
+      [1, new Date("2026-03-02T00:00:00Z")],
+      [2, 1],
+    ]);
+    const prefixed = readXlsx(
+      zipParts({
+        ...unzip(workbook({ sheets: [{ name: "H", xml: "" }] })),
+        "xl/worksheets/sheet0.xml": `<x:worksheet xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><x:sheetData><x:row r="1"><x:c r="A1"><x:v>7</x:v></x:c></x:row></x:sheetData></x:worksheet>`,
+      }),
+      LIMITS,
+    )[0];
+    expect(prefixed.rows[0].cells.get("A")).toBe(7);
+  });
+
   it("refuses workbooks beyond the limits", () => {
     const wide = `<row r="1"><c r="Z1"><v>1</v></c></row>`;
     expect(() => cells(wide)).toThrow("workbook_limit");
@@ -107,6 +143,9 @@ describe("readXlsx", () => {
 
   it("rejects files that are not workbooks", () => {
     expect(() => readXlsx(zipParts({ "a.xml": "<a/>" }), LIMITS)).toThrow("workbook_invalid");
+    expect(() => readXlsx(new TextEncoder().encode("no es un zip"), LIMITS)).toThrow("workbook_invalid");
+    const broken = { ...unzip(workbook({ sheets: [{ name: "H", xml: "" }] })), "xl/worksheets/sheet0.xml": "<worksheet><sheetData>" };
+    expect(() => readXlsx(zipParts(broken), LIMITS)).toThrow("workbook_invalid");
   });
 });
 

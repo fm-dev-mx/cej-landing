@@ -35,6 +35,7 @@ export interface XlsxLimits {
 }
 
 const LIMIT_ERROR = "workbook_limit";
+const INVALID_ERROR = "workbook_invalid";
 
 /** Column letter (A, Z, AA) from a 1-based index. */
 export function columnLetter(index: number): string {
@@ -97,17 +98,20 @@ function parseXml(
 ) {
   const parser = new SaxesParser();
   const path: string[] = [];
+  // Element names without their prefix: some writers emit <x:row> instead of <row>.
+  const local = (name: string) => name.slice(name.indexOf(":") + 1);
   parser.on("opentag", (tag) => {
-    path.push(tag.name);
-    on.open?.({ name: tag.name, attributes: tag.attributes as Record<string, string> }, path);
+    const name = local(tag.name);
+    path.push(name);
+    on.open?.({ name, attributes: tag.attributes as Record<string, string> }, path);
     if (tag.isSelfClosing) {
-      on.close?.(tag.name, path);
+      on.close?.(name, path);
       path.pop();
     }
   });
   parser.on("closetag", (tag) => {
     if (tag.isSelfClosing) return;
-    on.close?.(tag.name, path);
+    on.close?.(local(tag.name), path);
     path.pop();
   });
   if (on.text) {
@@ -189,15 +193,28 @@ interface SheetContext {
 }
 
 function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx: SheetContext): XlsxSheet {
-  const rows: XlsxRow[] = [];
+  const rows = new Map<number, XlsxRow>();
+  const merges: string[] = [];
   const sharedFormulas = new Map<string, { formula: string; col: number; row: number }>();
   let rowCount = 0,
     columnCount = 0,
     rowNumber = 0,
     col = 0;
-  let row: XlsxRow | null = null;
+  let row: XlsxRow | undefined;
   let cell: { type: string; style: number; value: string; inline: string; formula?: string; sharedId?: string; isShared: boolean } | null = null;
 
+  const put = (target: XlsxRow, column: number, value: XlsxValue) => {
+    if (++ctx.cellBudget.used > ctx.limits.maxCells) throw new Error(LIMIT_ERROR);
+    target.cells.set(columnLetter(column), value);
+    rowCount = Math.max(rowCount, target.number);
+    columnCount = Math.max(columnCount, column);
+    if (rowCount > ctx.limits.maxRows || columnCount > ctx.limits.maxColumns) throw new Error(LIMIT_ERROR);
+  };
+  const rowAt = (n: number) => {
+    let r = rows.get(n);
+    if (!r) rows.set(n, (r = { number: n, hidden: false, cells: new Map() }));
+    return r;
+  };
   const finishCell = () => {
     if (!cell || !row) return;
     const { type, value } = cell;
@@ -223,21 +240,18 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
     }
     const value_: XlsxValue | undefined =
       formula !== undefined ? (scalar === undefined ? { formula } : { formula, result: scalar }) : scalar;
-    if (value_ === undefined) return;
-    if (++ctx.cellBudget.used > ctx.limits.maxCells) throw new Error(LIMIT_ERROR);
-    row.cells.set(columnLetter(col), value_);
-    rowCount = Math.max(rowCount, rowNumber);
-    columnCount = Math.max(columnCount, col);
-    if (rowCount > ctx.limits.maxRows || columnCount > ctx.limits.maxColumns) throw new Error(LIMIT_ERROR);
+    if (value_ !== undefined) put(row, col, value_);
   };
 
   parseXml(strFromU8(xml), {
     open: (t) => {
       const a = t.attributes;
       if (t.name === "row") {
-        rowNumber = a.r ? Number(a.r) : rowNumber + 1;
+        const n = Number(a.r);
+        rowNumber = Number.isInteger(n) && n > rowNumber ? n : rowNumber + 1;
         col = 0;
-        row = { number: rowNumber, hidden: a.hidden === "1" || a.hidden === "true", cells: new Map() };
+        row = rowAt(rowNumber);
+        row.hidden = a.hidden === "1" || a.hidden === "true";
       } else if (t.name === "c") {
         const ref = a.r ? splitRef(a.r) : null;
         col = ref ? ref.col : col + 1;
@@ -248,7 +262,7 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
           cell.isShared = true;
           cell.sharedId = a.si;
         }
-      }
+      } else if (t.name === "mergeCell" && a.ref) merges.push(a.ref);
     },
     text: (text, path) => {
       if (!cell) return;
@@ -262,17 +276,43 @@ function readSheet(xml: Uint8Array, name: string, state: XlsxSheet["state"], ctx
       else if (tagName === "c") {
         finishCell();
         cell = null;
-      } else if (tagName === "row" && row) {
-        if (row.cells.size) rows.push(row);
-        row = null;
-      }
+      } else if (tagName === "row") row = undefined;
     },
   });
-  return { name, state, rowCount, columnCount, rows };
+  // A merged range shows its top-left value in every cell of the range, as Excel displays it.
+  for (const ref of merges) {
+    const [from, to] = ref.split(":").map(splitRef);
+    if (!from || !to) continue;
+    const value = rows.get(from.row)?.cells.get(columnLetter(from.col));
+    if (value === undefined) continue;
+    for (let r = from.row; r <= to.row; r++)
+      for (let c = from.col; c <= to.col; c++) {
+        const target = rowAt(r);
+        if (!target.cells.has(columnLetter(c))) put(target, c, value);
+      }
+  }
+  return {
+    name,
+    state,
+    rowCount,
+    columnCount,
+    rows: [...rows.values()].filter((r) => r.cells.size).sort((a, b) => a.number - b.number),
+  };
 }
 
-/** Reads every worksheet of an .xlsx file. Throws `workbook_limit` when a limit is exceeded. */
+/**
+ * Reads every worksheet of an .xlsx file. Throws `workbook_limit` when a limit is exceeded and
+ * `workbook_invalid` for anything that is not a readable workbook.
+ */
 export function readXlsx(bytes: Uint8Array, limits: XlsxLimits): XlsxSheet[] {
+  try {
+    return readParts(bytes, limits);
+  } catch (e) {
+    if (e instanceof Error && (e.message === LIMIT_ERROR || e.message === INVALID_ERROR)) throw e;
+    throw new Error(INVALID_ERROR);
+  }
+}
+function readParts(bytes: Uint8Array, limits: XlsxLimits): XlsxSheet[] {
   let uncompressed = 0;
   const files = unzipSync(bytes, {
     filter: (f) => {
@@ -285,7 +325,7 @@ export function readXlsx(bytes: Uint8Array, limits: XlsxLimits): XlsxSheet[] {
   const root = readRels(files, "");
   const workbookPath = [...root.values()].find((r) => r.type === "officeDocument")?.target ?? "xl/workbook.xml";
   const workbookXml = files[workbookPath];
-  if (!workbookXml) throw new Error("workbook_invalid");
+  if (!workbookXml) throw new Error(INVALID_ERROR);
   const rels = readRels(files, workbookPath);
   const partOf = (type: string) => [...rels.values()].find((r) => r.type === type)?.target;
   const sheetRefs: { name: string; state: XlsxSheet["state"]; target?: string }[] = [];

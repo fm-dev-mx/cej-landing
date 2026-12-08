@@ -136,7 +136,7 @@ export function localMidnightIso(day: string, timeZone: string): string {
   return `${day}T00:00:00${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
 }
 const WORKBOOK_LIMITS = {
-  maxUncompressedBytes: 200 * 1024 * 1024,
+  maxUncompressedBytes: 50 * 1024 * 1024,
   maxRows: 20000,
   maxColumns: 200,
   maxCells: 500000,
