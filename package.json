@@ -76,10 +76,10 @@
     "overrides": {
       "minimatch": ">=10.2.3",
       "esbuild": ">=0.28.1",
-      "cross-spawn": ">=7.1.1",
-      "undici": ">=8.12.2",
-      "source-map-js": ">=1.2.2",
-      "fast-uri": ">=3.1.9"
+      "cross-spawn": "^7.1.1",
+      "undici": "^8.12.2",
+      "source-map-js": "^1.2.2",
+      "fast-uri": "^3.1.9"
     }
   }
 }
