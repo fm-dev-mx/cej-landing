@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Synthetic data only: reviewed opt-in import rules (sheet filter, cached formulas, date-only
 // days in a zone, period bounds, cancelled status and multi-line orders grouped by reference).
-import ExcelJS from "exceljs";
+import { buildXlsx, type FixtureCell } from "@/tests/helpers/xlsx";
 import { describe, expect, it } from "vitest";
 import { hasBlockingIssue, inspectWorkbook, localMidnightIso, type ImportMapping } from "./import";
 
@@ -24,17 +24,13 @@ const mapping: ImportMapping = {
   extraValues: ["Extra"],
   groupByReference: true,
 };
-async function book(rows: unknown[][]) {
-  const wb = new ExcelJS.Workbook();
-  const s = wb.addWorksheet("Pedidos");
-  s.addRow(["Folio", "Cliente", "Tel", "m3", "Total", "Fecha", "Estatus", "Tipo"]);
-  for (const r of rows) s.addRow(r);
-  const other = wb.addWorksheet("Gastos");
-  other.addRow(["x"]);
-  other.addRow(["no debe escenificarse"]);
-  return new Uint8Array(await wb.xlsx.writeBuffer());
+async function book(rows: FixtureCell[][]) {
+  return buildXlsx([
+    { name: "Pedidos", rows: [["Folio", "Cliente", "Tel", "m3", "Total", "Fecha", "Estatus", "Tipo"], ...rows] },
+    { name: "Gastos", rows: [["x"], ["no debe escenificarse"]] },
+  ]);
 }
-const f = (result: unknown, formula = "INDEX(T,1)") => ({ formula, result });
+const f = (result: string | number | undefined, formula = "INDEX(T,1)") => ({ formula, result });
 
 describe("reviewed import rules", () => {
   it("converts a date-only day to local midnight with explicit offset", () => {
