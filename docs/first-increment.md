@@ -36,7 +36,7 @@ There is one active repository and implementation per module. `/panel` is canoni
 
 - Generic quotes need no customer or lead. Persist immutable commercial snapshots/revisions; all exports consume those values.
 - Formal issue requires reviewed company profile, terms and validity. Main and develop addresses conflict; no invented replacement.
-- Samalayuca only: MXN 1,500/truck, default configurable capacity 7 m³, ceil(volume/capacity), +1 pumped; positive integer manual count and reason. Tax treatment remains unknown; affected offers remain drafts until explicitly configured. Operational count adjustments are not rate discounts.
+- Samalayuca only: MXN 1,500/truck, default configurable capacity 7 m³, ceil(volume/capacity), +1 pumped; positive integer manual count and reason. Tax treatment was confirmed on 2026-11-18 (T1422): the freight includes VAT, see `commercial-profile.md`. Operational count adjustments are not rate discounts.
 - Fiber is MXN 130/m³ gross in main. Coffered 7/10 cm are calculation parameters (0.085/0.108 m³/m²), not concrete thickness or verified sale products. No separate sale price is evidenced.
 - A sale is customer acceptance plus team confirmation, regardless of payment. Payments and delivery never create another sale.
 - Internal reminders are visible when the panel is opened/refreshed; no background notification channels are promised.
