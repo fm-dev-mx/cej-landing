@@ -149,9 +149,11 @@ function LeadFormContent({
           <div aria-hidden="true" className={styles.honeypot}>
             <input
               type="text"
-              name="website"
+              name="hp_contact_ref"
               tabIndex={-1}
               autoComplete="off"
+              data-lpignore="true"
+              data-1p-ignore="true"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
             />

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.resetModules();
   vi.restoreAllMocks();
 });
@@ -52,6 +53,18 @@ describe("config/env fail-closed", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(import("@/config/env")).rejects.toThrow(
       /Invalid environment variables/,
+    );
+  });
+
+  it("throws in production when Supabase variables are missing", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubGlobal("window", undefined);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(import("@/config/env")).rejects.toThrow(
+      /Missing required environment variables/,
     );
   });
 

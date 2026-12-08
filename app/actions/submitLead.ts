@@ -35,7 +35,10 @@ export async function submitLead(payload: LeadData): Promise<SubmitLeadResult> {
   }
 
   // Honeypot: bots fill the hidden field; pretend success and store nothing.
-  if (parseResult.data.website?.trim()) return { success: true };
+  if (parseResult.data.website?.trim()) {
+    console.warn("submitLead: honeypot filled, lead discarded.");
+    return { success: true };
+  }
 
   if (!supabase) {
     console.error("SERVER ERROR: Supabase credentials missing.");
