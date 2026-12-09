@@ -194,6 +194,37 @@ describe("order amount breakdown", () => {
       orderAmountLines({ total_with_vat: 500, total_before_vat: null }),
     ).toEqual([expect.stringMatching(/^Importe pactado: .*500\.00 MXN$/)]);
   });
+  it("shows the stored subtotal and leaves VAT and total unknown when the total is missing", () => {
+    expect(
+      orderAmountLines({
+        total_with_vat: null,
+        total_before_vat: "2000.00",
+        vat_rate: "0.1600",
+      }),
+    ).toEqual([
+      expect.stringMatching(/^Subtotal: .*2,000\.00$/),
+      "IVA: Desconocido",
+      "Importe pactado (con IVA): Desconocido",
+    ]);
+  });
+  it("omits the rate and unit price when they were not stored", () => {
+    const lines = orderAmountLines({
+      total_with_vat: "1160.00",
+      total_before_vat: "1000.00",
+      vat_rate: null,
+    });
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toMatch(/^IVA: .*160\.00$/);
+  });
+  it("does not recalculate VAT with a rate different from the stored amounts", () => {
+    // Stored 8 % historic total: VAT stays the stored difference even if the rate field says 16 %.
+    const lines = orderAmountLines({
+      total_with_vat: "1080.00",
+      total_before_vat: "1000.00",
+      vat_rate: "0.1600",
+    });
+    expect(lines[1]).toMatch(/80\.00$/);
+  });
   it("reports an unknown total", () => {
     expect(orderAmountLines({ total_with_vat: null })).toEqual([
       "Importe pactado: Desconocido",
