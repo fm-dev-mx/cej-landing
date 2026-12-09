@@ -189,8 +189,17 @@ export function orderAmountLines(o: {
   total_with_vat?: NumericField;
 }): string[] {
   const total = toAmount(o.total_with_vat);
-  if (total === null) return ["Importe pactado: Desconocido"];
   const subtotal = toAmount(o.total_before_vat);
+  if (total === null) {
+    // Keep a stored subtotal visible; never derive the missing total or VAT from today's rates.
+    return subtotal === null
+      ? ["Importe pactado: Desconocido"]
+      : [
+          `Subtotal: ${money(subtotal)}`,
+          "IVA: Desconocido",
+          "Importe pactado (con IVA): Desconocido",
+        ];
+  }
   if (subtotal === null) return [`Importe pactado: ${money(total)} MXN`];
   const unit = toAmount(o.unit_price_before_vat);
   const rate = toAmount(o.vat_rate);

@@ -158,3 +158,11 @@
   margin-top: 0.25rem;
   text-align: right;
 }
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
