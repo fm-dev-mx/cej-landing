@@ -92,5 +92,9 @@ describe("next.config headers", () => {
         "Content-Security-Policy-Report-Only",
       ]),
     );
+    const csp = rules[0].headers.find((h) => h.key === "Content-Security-Policy-Report-Only")?.value;
+    expect(csp).toContain(
+      "frame-src 'self' https://www.google.com https://www.facebook.com",
+    );
   });
 });

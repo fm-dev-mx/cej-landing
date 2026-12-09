@@ -55,6 +55,21 @@ export default function ImportForm({ row, blocked }: Props) {
             Fila de encabezados
             <input type="number" name="headerRow" min="1" defaultValue="1" />
           </label>
+          <label>
+            Hojas a examinar (opcional)
+            <input
+              name="sheets"
+              maxLength={500}
+              placeholder="Hoja1, Hoja2"
+              aria-describedby="sheets-help"
+            />
+          </label>
+          <p id="sheets-help">
+            Nombres exactos separados por coma. Vacío examina todas las hojas.
+            Si el lote supera 5,000 filas, el aviso indica cuántas filas tiene
+            cada hoja. Requiere indicar también las columnas de referencia y
+            cliente.
+          </p>
           {(
             [
               ["reference", "Referencia estable"],

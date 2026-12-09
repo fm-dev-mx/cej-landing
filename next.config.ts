@@ -6,6 +6,8 @@ const cspReportOnly = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://www.google-analytics.com https://www.facebook.com",
   "connect-src 'self' https://www.google-analytics.com https://www.googletagmanager.com https://connect.facebook.net https://www.facebook.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  // Embeds: Google My Maps (ServiceArea) and the Meta Pixel's own frames.
+  "frame-src 'self' https://www.google.com https://www.facebook.com",
   "frame-ancestors 'none'",
 ].join("; ");
 

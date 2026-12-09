@@ -6,6 +6,12 @@ vi.mock("@/app/panel/configuracion/importaciones/actions", () => ({
   promoteImport: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+it("exposes the sheet selection field in the staging form", () => {
+  render(<ImportForm />);
+  const field = screen.getByLabelText(/Hojas a examinar/);
+  expect(field).toHaveAttribute("name", "sheets");
+  expect(field).not.toBeRequired();
+});
 it("blocks promotion of rows with unresolved issues", () => {
   render(<ImportForm row={{ id: "test", row_hash: "hash" }} blocked />);
   expect(
