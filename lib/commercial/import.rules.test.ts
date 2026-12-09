@@ -1,7 +1,8 @@
 // @vitest-environment node
 // Synthetic data only: reviewed opt-in import rules (sheet filter, cached formulas, date-only
 // days in a zone, period bounds, cancelled status and multi-line orders grouped by reference).
-import ExcelJS from "exceljs";
+import { strFromU8, unzipSync } from "fflate";
+import { buildXlsx, zipParts, type FixtureCell } from "@/tests/helpers/xlsx";
 import { describe, expect, it } from "vitest";
 import { hasBlockingIssue, inspectWorkbook, localMidnightIso, type ImportMapping } from "./import";
 
@@ -24,17 +25,13 @@ const mapping: ImportMapping = {
   extraValues: ["Extra"],
   groupByReference: true,
 };
-async function book(rows: unknown[][]) {
-  const wb = new ExcelJS.Workbook();
-  const s = wb.addWorksheet("Pedidos");
-  s.addRow(["Folio", "Cliente", "Tel", "m3", "Total", "Fecha", "Estatus", "Tipo"]);
-  for (const r of rows) s.addRow(r);
-  const other = wb.addWorksheet("Gastos");
-  other.addRow(["x"]);
-  other.addRow(["no debe escenificarse"]);
-  return new Uint8Array(await wb.xlsx.writeBuffer());
+async function book(rows: FixtureCell[][]) {
+  return buildXlsx([
+    { name: "Pedidos", rows: [["Folio", "Cliente", "Tel", "m3", "Total", "Fecha", "Estatus", "Tipo"], ...rows] },
+    { name: "Gastos", rows: [["x"], ["no debe escenificarse"]] },
+  ]);
 }
-const f = (result: unknown, formula = "INDEX(T,1)") => ({ formula, result });
+const f = (result: string | number | undefined, formula = "INDEX(T,1)") => ({ formula, result });
 
 describe("reviewed import rules", () => {
   it("converts a date-only day to local midnight with explicit offset", () => {
@@ -233,5 +230,22 @@ describe("reviewed import rules", () => {
     );
     expect(r.rows[0].mapped?.issue_codes).toContain("conflicting_lines");
     expect(hasBlockingIssue(r.rows[0])).toBe(true);
+  });
+  it("sends a shared aggregate formula to review on every row that repeats it", async () => {
+    const parts = Object.fromEntries(
+      Object.entries(unzipSync(await book([[301, "Cliente", null, 1, 100, day("2026-03-02"), "Finalizado", "Tirado"]]))).map(
+        ([k, v]) => [k, strFromU8(v)],
+      ),
+    );
+    // Rows 2 and 3 share one SUBTOTAL in column E; row 3 only points at the anchor.
+    parts["xl/worksheets/sheet1.xml"] = parts["xl/worksheets/sheet1.xml"]
+      .replace(/<c r="E2"><v>100<\/v><\/c>/, '<c r="E2"><f t="shared" ref="E2:E3" si="0">SUBTOTAL(9,D2:D2)</f><v>1</v></c>')
+      .replace("</sheetData>", '<row r="3"><c r="A3"><v>302</v></c><c r="E3"><f t="shared" si="0"/><v>2</v></c></row></sheetData>');
+    const r = await inspectWorkbook(zipParts(parts), mapping);
+    expect(r.rows.map((row) => [row.raw.E, row.mapped?.total ?? null])).toEqual([
+      [{ formula: "SUBTOTAL(9,D2:D2)", result: 1 }, null],
+      [{ formula: "SUBTOTAL(9,D3:D3)", result: 2 }, null],
+    ]);
+    expect(r.rows.every((row) => (row.mapped?.issue_codes as string[]).includes("aggregate_row"))).toBe(true);
   });
 });

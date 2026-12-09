@@ -1,6 +1,6 @@
-import ExcelJS from "exceljs";
 import { createHash } from "node:crypto";
 import { normalizePhone } from "./schemas";
+import { readXlsx, type XlsxFormula } from "./xlsx";
 export type ImportMapping = {
   headerRow: number;
   reference: string;
@@ -114,8 +114,8 @@ function cellText(value: unknown): string {
     return String(value).trim();
   return "";
 }
-const isFormula = (v: unknown): v is { formula?: string; sharedFormula?: string; result?: unknown } =>
-  Boolean(v && typeof v === "object" && ("formula" in v || "sharedFormula" in v));
+const isFormula = (v: unknown): v is XlsxFormula =>
+  Boolean(v && typeof v === "object" && "formula" in v);
 const AGGREGATE = /\b(SUBTOTAL|SUM|SUMA|SUMIF|SUMIFS)\s*\(/i;
 const SOURCE_COMPUTED = "calculado en origen";
 const norm = (s: unknown) => String(s ?? "").trim().toLocaleLowerCase("es-MX");
@@ -135,14 +135,19 @@ export function localMidnightIso(day: string, timeZone: string): string {
   const sign = off < 0 ? "-" : "+", abs = Math.abs(off);
   return `${day}T00:00:00${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
 }
+const WORKBOOK_LIMITS = {
+  maxUncompressedBytes: 50 * 1024 * 1024,
+  maxRows: 20000,
+  maxColumns: 200,
+  maxCells: 500000,
+};
 export async function inspectWorkbook(
   bytes: Uint8Array,
   mapping?: ImportMapping,
 ) {
   if (bytes.byteLength > 10 * 1024 * 1024)
     throw new Error("workbook_too_large");
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(bytes as never);
+  const workbook = readXlsx(bytes, WORKBOOK_LIMITS);
   const rows: StagedRow[] = [];
   const sheets: {
     name: string;
@@ -151,17 +156,13 @@ export async function inspectWorkbook(
     columns: string[];
     examined: boolean;
   }[] = [];
-  let cells = 0;
   const cached = new Set((mapping?.cachedFormulaColumns ?? []).map((c) => c.toUpperCase()));
-  for (const sheet of workbook.worksheets) {
-    if (sheet.rowCount > 20000 || sheet.columnCount > 200)
-      throw new Error("workbook_limit");
+  const headerRow = mapping?.headerRow ?? 1;
+  for (const sheet of workbook) {
     const examined = !mapping?.sheets || mapping.sheets.includes(sheet.name);
     const headers: Record<string, string> = {};
-    const header = sheet.getRow(mapping?.headerRow ?? 1);
-    header.eachCell({ includeEmpty: false }, (cell, n) => {
-      headers[sheet.getColumn(n).letter] = cellText(cell.value);
-    });
+    for (const [letter, value] of sheet.rows.find((r) => r.number === headerRow)?.cells ?? [])
+      headers[letter] = cellText(value);
     sheets.push({
       name: sheet.name,
       state: sheet.state,
@@ -172,24 +173,16 @@ export async function inspectWorkbook(
       examined,
     });
     if (!examined) continue;
-    sheet.eachRow({ includeEmpty: false }, (row) => {
-      if (row.number <= (mapping?.headerRow ?? 1)) return;
+    for (const row of sheet.rows) {
+      if (row.number <= headerRow) continue;
       const raw: Record<string, unknown> = {};
-      row.eachCell({ includeEmpty: false }, (cell, n) => {
-        cells++;
-        if (cells > 500000) throw new Error("workbook_limit");
-        const letter = sheet.getColumn(n).letter;
-        const v = cell.value;
+      for (const [letter, v] of row.cells)
         raw[letter] =
           v instanceof Date
             ? { date: v.toISOString() }
             : isFormula(v) && v.result instanceof Date
               ? { ...v, result: { date: v.result.toISOString() } }
               : v;
-        // Shared formulas keep only a pointer; keep the resolved text for review of aggregates.
-        if (isFormula(v) && !v.formula && cached.has(letter) && cell.formula)
-          raw[letter] = { ...(raw[letter] as object), formula_text: cell.formula };
-      });
       const issues: string[] = [];
       const codes: IssueCode[] = [];
       const flag = (code: IssueCode, message: string) => {
@@ -205,8 +198,7 @@ export async function inspectWorkbook(
           const v = raw[L];
           if (!isFormula(v)) return v;
           if (!cached.has(L)) return v; // stays a formula object → treated as missing/invalid
-          const text = String(v.formula ?? (v as { formula_text?: string }).formula_text ?? "");
-          if (AGGREGATE.test(text)) {
+          if (AGGREGATE.test(v.formula)) {
             flag("aggregate_row", `La columna ${L} suma otras filas; no es un pedido. Revisar.`);
             return undefined;
           }
@@ -291,13 +283,13 @@ export async function inspectWorkbook(
         sheet: sheet.name,
         sheet_state: sheet.state,
         row_number: row.number,
-        hidden: Boolean(row.hidden),
+        hidden: row.hidden,
         row_hash: hash(stable(raw)),
         raw,
         mapped,
         issues,
       });
-    });
+    }
   }
   const grouped = new Map<string, StagedRow[]>();
   for (const row of rows) {
