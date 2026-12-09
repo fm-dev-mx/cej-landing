@@ -53,9 +53,32 @@ if (!parsed.success && process.env.NODE_ENV !== 'test') {
         '❌ Invalid environment variables:',
         JSON.stringify(parsed.error.format(), null, 4)
     );
-    // In production, we might want to throw to stop the build.
-    // For dev/robustness, we'll return the default empty values if parsing fails,
-    // but the error log above is critical.
+    // Fail closed in production: never run with unvalidated configuration.
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('Invalid environment variables: refusing to start in production.');
+    }
+    // In dev we fall back to the raw values to allow partial setups.
+}
+
+// Fail closed at server start in real production: without Supabase every lead would be lost.
+// Skipped in the build phase, in Vercel Preview, in the browser and in tests.
+const REQUIRED_SERVER_ENV = [
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'SUPABASE_SERVICE_ROLE_KEY',
+] as const;
+
+if (
+    typeof window === 'undefined' &&
+    process.env.NODE_ENV === 'production' &&
+    process.env.NEXT_PHASE !== 'phase-production-build' &&
+    process.env.VERCEL_ENV !== 'preview'
+) {
+    const missing = REQUIRED_SERVER_ENV.filter((key) => !process.env[key]);
+    if (missing.length > 0) {
+        console.error('❌ Missing required environment variables:', missing.join(', '));
+        throw new Error('Missing required environment variables: refusing to start in production.');
+    }
 }
 
 export const env = parsed.success

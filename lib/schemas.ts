@@ -66,6 +66,9 @@ export const LeadSchema = z.object({
         total: z.number().optional(),
     }),
 
+    // Anti-bot honeypot: hidden field, real users leave it empty.
+    website: z.string().optional(),
+
     // Identity & Tracking
     visitor_id: z.string().nullable().optional(),
     session_id: z.string().nullable().optional(),
