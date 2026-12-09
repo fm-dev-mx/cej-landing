@@ -4,7 +4,7 @@ import { createAdminClient, panelConfigured } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 
 // The free Supabase plan pauses a project after a week without activity, and a paused
-// project silently drops web leads. Vercel Cron calls this route daily (vercel.json)
+// project silently drops web leads. A Vercel Schedule calls this route daily (vercel.json)
 // with `Authorization: Bearer <CRON_SECRET>`; it runs one cheap read to keep it awake.
 function authorized(header: string | null): boolean {
   const secret = process.env.CRON_SECRET;
