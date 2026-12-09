@@ -4,6 +4,13 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/requirePermission";
 import { createAdminClient } from "@/lib/supabase/server";
 import { inspectWorkbook } from "@/lib/commercial/import";
+import {
+  MAX_IMPORT_ROWS,
+  missingSheets,
+  oversizeMessage,
+  parseSheetNames,
+  validSheetNames,
+} from "@/lib/commercial/importSheets";
 const mappingSchema = z.object({
   headerRow: z.coerce.number().int().positive().max(200),
   reference: z.string().regex(/^[A-Z]{1,2}$/),
@@ -13,6 +20,12 @@ const mappingSchema = z.object({
   total: z.string().optional(),
   orderedAt: z.string().optional(),
   address: z.string().optional(),
+  // Comma-separated sheet names; empty means every sheet.
+  sheets: z
+    .string()
+    .optional()
+    .transform((v) => parseSheetNames(v ?? ""))
+    .refine(validSheetNames, "sheets_invalid"),
 });
 export async function stageWorkbook(form: FormData) {
   const s = await requirePermission("import");
@@ -32,19 +45,34 @@ export async function stageWorkbook(form: FormData) {
         "total",
         "orderedAt",
         "address",
+        "sheets",
       ].map((k) => [k, String(form.get(k) ?? "")]),
     ),
   );
+  if (!parsed.success && parseSheetNames(String(form.get("sheets") ?? "")))
+    return {
+      ok: false,
+      message:
+        "Para elegir hojas indica también la fila de encabezados y las columnas de referencia y cliente (máximo 50 hojas, 31 caracteres cada nombre).",
+    };
   try {
     const result = await inspectWorkbook(
       new Uint8Array(await file.arrayBuffer()),
       parsed.success ? parsed.data : undefined,
     );
-    if (result.rows.length > 5000)
+    const missing = missingSheets(
+      parsed.success ? parsed.data.sheets : undefined,
+      result.sheets,
+    );
+    if (missing.length)
       return {
         ok: false,
-        message:
-          "El lote supera 5,000 filas; prepara lotes revisables antes de cargar.",
+        message: `El archivo no tiene la hoja: ${missing.join(", ")}. Hojas disponibles: ${result.sheets.map((x) => x.name).join(", ")}.`,
+      };
+    if (result.rows.length > MAX_IMPORT_ROWS)
+      return {
+        ok: false,
+        message: oversizeMessage(result.sheets, result.rows.length),
       };
     const { error } = await createAdminClient().rpc("cej_command", {
       c: s.company.id,
