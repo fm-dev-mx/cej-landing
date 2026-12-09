@@ -3,7 +3,7 @@
 Companion to [`cutover-review.md`](cutover-review.md) (gate list) and [`first-increment.md`](first-increment.md) (contract).
 This document prepares the cutover. It was written before any Production change; section 0 records what Production looks like now. Nothing here authorizes an operation: each Production operation needs its own specific owner authorization.
 
-Scope: this is the package that can be reviewed **before** Production access exists. It lists the steps, gates and recovery cases, not literal commands. The concrete commands (apply migrations, redeploy, restore) are written against the observed target schema and the chosen backup tooling, so they are blocked with A.3 and B1 and must be added in the adapted files under `supabase/cutover/<date>-<target>/` (to be created) before the owner approves a step.
+Scope: the package was written before the Production catalog was read. It lists the steps, gates and recovery cases, not literal commands. Since all 11 migrations are already applied (section 0), the adapted files once planned under `supabase/cutover/<date>-<target>/` are no longer needed; the commands that remain (backup, import, restore) are written against the chosen backup tooling before the owner approves each step.
 
 Status of the package: the schema part (A) is overtaken by events, see section 0. Parts B, C and D still apply to the historical import and to recovery.
 
@@ -41,6 +41,8 @@ The verification log in `first-increment.md` replayed the first six; `main` now 
 
 Only items 5, 7, 8, 9 are directly re-runnable. Items 1–4, 6, 10, 11 need an adaptation that depends on the real schema.
 
+Historical analysis: this table predates section 0. Production already records all 11 migrations as applied, so the "No" answers above no longer gate anything.
+
 ### A.2 Adaptation rules (apply once the real schema is known)
 
 1. One adapted migration per source file, same order, so history stays comparable. Never edit the originals in `main`; add `supabase/cutover/<date>-<target>/NN_*.sql` (to be created) after the inventory.
@@ -55,7 +57,9 @@ Only items 5, 7, 8, 9 are directly re-runnable. Items 1–4, 6, 10, 11 need an a
 
 ### A.3 Actual-target differences — see section 0
 
-Cannot be produced without read-only access to the Production database (section F, blocker B1). When access exists, the inventory must be catalog-only and must not read personal data. Queries to run (read-only, results go outside the repo):
+Historical (written before access existed): the catalog was read on 2026-12-09 and section 0 records the result. The per-object table "source object → exists / differs / missing" was not produced, because every migration is already applied; only the six extra tables listed in section 0 differ from `main`.
+
+Original plan: Cannot be produced without read-only access to the Production database (section F, blocker B1). When access exists, the inventory must be catalog-only and must not read personal data. Queries to run (read-only, results go outside the repo):
 
 - Schema: `information_schema.columns`, `pg_constraint`, `pg_indexes`, `pg_type`/`pg_enum` for `public`, and `pg_proc` names/signatures in `public`.
 - Security: `pg_policies`, `pg_class.relrowsecurity` per table, triggers on `public.*` and `auth.users`, grants to `anon`/`authenticated`.
@@ -123,7 +127,7 @@ The T00–T11 plan is dropped by owner decision of 2026-11-19. Order of preceden
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | B1  | Resolved 2026-12-09: the catalog was read through the Supabase connector with the owner's approval (section 0)                                                                                                                                                | —                                                                                                                            | —                              |
 | B2  | T1421: 217 workbook rows still in review; the owner already chose (2026-11-18) not to wait for them because the tolerant import accepts them. The panel VAT breakdown was lost and must be redone                                                             | Close T1421 with the 217 rows as known pending issues; redo the VAT breakdown in its own task                                | Section B, C5                  |
-| B3  | Business data were confirmed by the owner on 2026-11-18 and loaded by T1422 (done; Samalayuca freight includes VAT at 16%). What remains is capturing the profile in the Production panel and checking public phone and WhatsApp, which only the owner may do | Owner follows `commercial-profile.md` at cutover, after the schema exists in Production                                      | C6                             |
+| B3  | Business data were confirmed by the owner on 2026-11-18 and loaded by T1422 (done; Samalayuca freight includes VAT at 16%). What remains is capturing the profile in the Production panel and checking public phone and WhatsApp, which only the owner may do | Owner follows `commercial-profile.md` at cutover, now that the schema exists in Production                                   | C6                             |
 | B4  | T1424 (operator validation) is open and not paused; it has no real operator session yet, so timings are not measured                                                                                                                                          | Run the session with an operator at 360 px and keyboard (the 2026-11-19 findings were addressed by T1547 to T1550, all done) | C8                             |
 | B5  | Of the four tasks T1425 waits on, only `cej-validar-operador` (T1424) is still open; `cej-revisar-incremento-local`, `cej-validar-datos-comerciales` and `cej-importacion-tolerante` are done                                                                 | Close T1424, then revisit this package against the outcomes                                                                  | Whole package (final revision) |
 | B6  | No authorized test target for the import rehearsal (the schema no longer needs one)                                                                                                                                                                           | Owner designates a test target, or accepts the local rehearsal of T1421 as the rehearsal                                     | C3                             |
