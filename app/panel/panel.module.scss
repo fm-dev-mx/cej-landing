@@ -1,8 +1,10 @@
 .shell {
+  /* Height of the fixed bottom tab bar; content and docks stay above it. */
+  --panel-tabbar-h: 4rem;
   min-height: 100dvh;
   background: var(--c-surface-light);
   color: var(--c-text);
-  padding: var(--sp-4);
+  padding: 0 var(--sp-4) calc(var(--panel-tabbar-h) + var(--sp-4));
   font-family: var(--font-sans);
   a {
     color: var(--c-primary);
@@ -19,13 +21,13 @@
     cursor: pointer;
   }
   h1 {
-    font-size: var(--fs-3xl);
-    margin-block: var(--sp-4);
+    font-size: var(--fs-2xl);
+    margin-block: var(--sp-3);
     line-height: 1.15;
   }
   h2 {
-    font-size: var(--fs-xl);
-    margin-block: var(--sp-4);
+    font-size: var(--fs-lg);
+    margin-block: var(--sp-4) var(--sp-2);
   }
   input,
   select,
@@ -88,21 +90,24 @@
 }
 .header {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   align-items: center;
   justify-content: space-between;
-  padding-bottom: var(--sp-4);
+  min-height: 3.25rem;
+  margin-inline: calc(-1 * var(--sp-4));
+  padding-inline: var(--sp-4);
+  background: var(--c-surface);
   border-bottom: 1px solid var(--c-border);
   img {
-    width: 7rem;
-    height: 3rem;
+    width: 4.5rem;
+    height: 2rem;
     object-fit: contain;
   }
-  form {
-    display: flex;
-    gap: var(--sp-2);
-    align-items: center;
+  span {
+    font-size: var(--fs-sm);
+    color: var(--c-muted-strong);
+    text-align: right;
+    overflow-wrap: anywhere;
   }
 }
 .nav {
@@ -175,7 +180,11 @@
 }
 @media (min-width: 48rem) {
   .shell {
-    padding: var(--sp-6) var(--sp-8);
+    padding: 0 var(--sp-8) calc(var(--panel-tabbar-h) + var(--sp-6));
+  }
+  .header {
+    margin-inline: calc(-1 * var(--sp-8));
+    padding-inline: var(--sp-8);
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -183,4 +192,364 @@
   .card {
     padding: var(--sp-6);
   }
+}
+
+/* ---- Bottom tab bar (5 destinations, Material guidance for compact screens) ---- */
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-sticky-bar);
+  height: var(--panel-tabbar-h);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border-strong);
+  padding-bottom: env(safe-area-inset-bottom);
+  a.tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--sp-1);
+    min-height: 100%;
+    font-size: var(--fs-xs);
+    color: var(--c-muted-strong);
+    text-decoration: none;
+    svg {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+    &:hover {
+      color: var(--c-primary);
+    }
+    &[aria-current="page"] {
+      color: var(--c-primary);
+      font-weight: 700;
+      box-shadow: inset 0 3px 0 var(--c-primary);
+    }
+  }
+  a.tabNew svg {
+    width: 2rem;
+    height: 2rem;
+    padding: var(--sp-1);
+    border-radius: 50%;
+    background: var(--c-accent-base);
+    color: var(--c-accent-content);
+  }
+}
+
+/* ---- Shared mobile building blocks ---- */
+.topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  h1 {
+    margin: 0;
+  }
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  /* A fieldset grows to its content by default, which breaks the scrolling chips. */
+  min-inline-size: 0;
+  gap: var(--sp-2);
+  margin-block: var(--sp-2);
+  padding: 0;
+  border: 0;
+  legend {
+    font-weight: 600;
+    margin-bottom: var(--sp-2);
+    padding: 0;
+  }
+}
+/* Doubled class: a chip button must not take the shell's filled button style. */
+a.chip,
+.chip.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--sp-4);
+  border-radius: 999px;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  &:hover {
+    border-color: var(--c-primary);
+    background: var(--c-surface);
+  }
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: var(--c-surface);
+  }
+}
+a.tapCard {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  &:hover {
+    border-color: var(--c-primary);
+  }
+}
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-2) 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.folio {
+  font-weight: 700;
+  color: var(--c-primary);
+}
+.strong {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.muted {
+  color: var(--c-muted-strong);
+  font-size: var(--fs-sm);
+  margin: 0;
+}
+.tag {
+  display: inline-block;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-sm);
+  background: var(--c-step-current-soft);
+  color: var(--c-primary-dark);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tagWarn {
+  background: var(--c-warning-soft);
+  color: var(--c-text);
+}
+.tagError {
+  background: var(--c-error-soft);
+  color: var(--c-error-text);
+}
+.note {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--c-warning-soft);
+  border: 1px solid var(--c-warning);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+a.note {
+  color: var(--c-text);
+}
+.empty {
+  margin: 0;
+  padding: var(--sp-2) 0;
+  color: var(--c-muted-strong);
+  font-size: var(--fs-sm);
+  border-bottom: 1px dashed var(--c-border-strong);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+  > div {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  dt {
+    font-size: var(--fs-xs);
+    color: var(--c-muted-strong);
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+.fold {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  margin-block: var(--sp-2);
+  > summary {
+    padding-inline: var(--sp-4);
+    font-weight: 600;
+  }
+  > :not(summary) {
+    margin-inline: var(--sp-4);
+  }
+  &[open] > summary {
+    border-bottom: 1px solid var(--c-border);
+  }
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-block: var(--sp-2);
+}
+a.button,
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--c-surface);
+}
+a.buttonSecondary,
+button.buttonSecondary,
+.buttonSecondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-primary);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-weight: 600;
+  text-decoration: none;
+  &:hover {
+    background: var(--c-step-current-soft);
+  }
+}
+.block {
+  /* An inline-flex link with padding: border-box keeps it inside the column. */
+  box-sizing: border-box;
+  width: 100%;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.search {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: end;
+  label {
+    flex: 1;
+    display: grid;
+    gap: var(--sp-1);
+    font-weight: 600;
+  }
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.skeleton {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  span {
+    display: block;
+    height: 4.5rem;
+    border-radius: var(--radius);
+    background: var(--c-border);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton span {
+    animation: pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+.visuallyHiddenUntilFocus:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.chipsScroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin-inline: calc(-1 * var(--sp-4));
+  padding-inline: var(--sp-4);
+  padding-block: var(--sp-1);
+  > * {
+    flex: none;
+  }
+}
+.actions > details[open] {
+  grid-column: 1 / -1;
+}
+/* Summary and main button pinned above the tab bar on long forms. */
+.dock {
+  position: fixed;
+  inset: auto 0 var(--panel-tabbar-h);
+  z-index: var(--z-sticky-bar);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--c-surface);
+  border-top: 2px solid var(--c-primary);
+  box-shadow: var(--shadow-md);
+  > div {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  b {
+    font-size: var(--fs-lg);
+    color: var(--c-primary);
+  }
+  button {
+    flex: none;
+  }
+}
+/* Room so the dock never covers the last field. */
+.docked {
+  padding-bottom: 5rem;
+}
+.actions3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-block: var(--sp-2);
+  > * {
+    padding-inline: var(--sp-2);
+  }
+}
+/* Checkboxes are tap targets too: 44 px like every other control. */
+.shell input[type="checkbox"] {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  margin: 0 var(--sp-2) 0 0;
+  vertical-align: middle;
+  accent-color: var(--c-primary);
 }

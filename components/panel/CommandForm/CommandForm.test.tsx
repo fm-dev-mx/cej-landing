@@ -79,6 +79,46 @@ it("shows a retry message, not a confirm box, when conflicts could not be read",
   });
   render(<CommandForm kind="schedule" fields={windowFields} label="Guardar" />);
   fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Vuelve a guardar");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Vuelve a guardar",
+  );
   expect(screen.queryByLabelText("Confirmo el cruce")).toBeNull();
+});
+
+it("starts a required select empty and focuses the field the server rejects", async () => {
+  submit.mockResolvedValue({
+    ok: false,
+    message: "Revisa los campos.",
+    fields: { reason: "Escribe el motivo." },
+  });
+  render(
+    <CommandForm
+      kind="status"
+      fields={[
+        { name: "reason", label: "Motivo" },
+        {
+          name: "status",
+          label: "Nuevo estado",
+          type: "select",
+          required: true,
+          placeholder: "Elige el estado",
+          options: [
+            { value: "cancelled", label: "Cancelado" },
+            { value: "completed", label: "Entregado" },
+          ],
+        },
+      ]}
+      label="Cambiar estado"
+    />,
+  );
+  // No status is preselected: a wrong change cannot be saved by accident.
+  expect(screen.getByLabelText("Nuevo estado")).toHaveValue("");
+  expect(
+    screen.getByRole("option", { name: "Elige el estado" }),
+  ).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Nuevo estado"), {
+    target: { value: "cancelled" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cambiar estado" }));
+  await waitFor(() => expect(screen.getByLabelText("Motivo")).toHaveFocus());
 });

@@ -24,6 +24,8 @@ export interface Field {
   isoValue?: string | null;
   /** Rendered only after the server reports overlapping orders. */
   showOnConflict?: boolean;
+  /** Required select with no preselected value: this text is shown until a choice is made. */
+  placeholder?: string;
 }
 const pad = (n: number) => String(n).padStart(2, "0");
 function toLocalInput(iso: string) {
@@ -68,6 +70,13 @@ export default function CommandForm({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Errors are announced next to their field; move focus there so keyboard users land on it.
+  useEffect(() => {
+    if (!result?.fields) return;
+    formRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?.focus();
+  }, [result]);
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked.current) return;
@@ -161,8 +170,14 @@ export default function CommandForm({
               required={field.required}
               defaultValue={field.value ?? ""}
             >
-              {!field.required && (
-                <option value="">Desconocido / sin dato</option>
+              {field.placeholder ? (
+                <option value="" disabled>
+                  {field.placeholder}
+                </option>
+              ) : (
+                !field.required && (
+                  <option value="">Desconocido / sin dato</option>
+                )
               )}
               {field.options?.map((o) => (
                 <option key={o.value} value={o.value}>

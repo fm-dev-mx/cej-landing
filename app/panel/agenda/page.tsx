@@ -2,7 +2,16 @@ import Link from "next/link";
 import { panelSession } from "@/lib/commercial/queries";
 import { orderStatusLabels } from "@/lib/schemas/internal/order-status";
 import { customerName } from "@/lib/panel/text";
+import { dayLabel, shortTime, todayIso } from "@/lib/panel/time";
+import { agendaBlocks, shiftDate } from "@/lib/panel/agenda";
 import styles from "../panel.module.scss";
+
+const SPANS = [
+  { days: 1, label: "Día" },
+  { days: 7, label: "Semana" },
+  { days: 14, label: "2 semanas" },
+];
+
 export default async function Agenda({
   searchParams,
 }: {
@@ -11,19 +20,10 @@ export default async function Agenda({
   const p = await searchParams;
   const s = await panelSession();
   const days = [1, 7, 14].includes(Number(p.days)) ? Number(p.days) : 7;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(p.date ?? "")
-    ? p.date!
-    : new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Ciudad_Juarez",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(p.date ?? "") ? p.date! : todayIso();
   const start = new Date(`${date}T12:00:00Z`);
   if (!Number.isFinite(start.getTime())) throw new Error("invalid_date");
-  const dates = Array.from({ length: days }, (_, i) =>
-    new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10),
-  );
+  const dates = Array.from({ length: days }, (_, i) => shiftDate(date, i));
   const { data: orders, error } = await s.db
     .from("orders")
     .select(
@@ -35,82 +35,114 @@ export default async function Agenda({
     .lte("scheduled_date", dates.at(-1))
     .order("scheduled_window_start");
   if (error) throw new Error("read_failed");
-  const time = (v: string | null) =>
-    new Date(v ?? 0).toLocaleTimeString("es-MX", {
-      timeZone: "America/Ciudad_Juarez",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const all = orders ?? [];
+  const blocks = agendaBlocks(dates, (d) =>
+    all.filter((o) => o.scheduled_date === d),
+  );
+  const href = (d: string, n = days) => `/panel/agenda?date=${d}&days=${n}`;
+  const overlaps = (o: (typeof all)[number]) =>
+    all.some(
+      (other) =>
+        other.id !== o.id &&
+        other.scheduled_window_start &&
+        other.scheduled_window_end &&
+        o.scheduled_window_start &&
+        o.scheduled_window_end &&
+        other.scheduled_window_start < o.scheduled_window_end &&
+        other.scheduled_window_end > o.scheduled_window_start,
+    );
+  const range =
+    days === 1
+      ? dayLabel(date)
+      : `${dayLabel(dates[0])} – ${dayLabel(dates.at(-1)!)}`;
   return (
     <>
-      <h1>Agenda de entregas</h1>
-      <form className={styles.filters}>
-        <label>
-          Desde
-          <input name="date" type="date" defaultValue={date} required />
-        </label>
-        <label>
-          Vista
-          <select name="days" defaultValue={days}>
-            <option value="1">Día</option>
-            <option value="7">Semana</option>
-            <option value="14">Dos semanas</option>
-          </select>
-        </label>
-        <button>Ver agenda</button>
-      </form>
-      <p>
+      <h1>Agenda</h1>
+      <nav className={styles.chips} aria-label="Periodo">
+        {SPANS.map((sp) => (
+          <Link
+            key={sp.days}
+            className={styles.chip}
+            href={href(date, sp.days)}
+            aria-current={sp.days === days ? "page" : undefined}
+          >
+            {sp.label}
+          </Link>
+        ))}
+      </nav>
+      <nav className={styles.pager} aria-label="Cambiar periodo">
+        <Link
+          className={styles.buttonSecondary}
+          href={href(shiftDate(date, -days))}
+          aria-label="Periodo anterior"
+        >
+          ‹
+        </Link>
+        <strong>{range}</strong>
+        <Link
+          className={styles.buttonSecondary}
+          href={href(shiftDate(date, days))}
+          aria-label="Periodo siguiente"
+        >
+          ›
+        </Link>
+      </nav>
+      {blocks.map((b) =>
+        b.kind === "empty" ? (
+          <p key={b.from} className={styles.empty}>
+            {b.from === b.to
+              ? dayLabel(b.from)
+              : `${dayLabel(b.from)} – ${dayLabel(b.to)}`}{" "}
+            · sin entregas
+          </p>
+        ) : (
+          <section key={b.date} aria-labelledby={`day-${b.date}`}>
+            <h2 id={`day-${b.date}`}>{dayLabel(b.date)}</h2>
+            <ul className={styles.cards}>
+              {b.items.map((o) => (
+                <li key={o.id}>
+                  <Link
+                    className={styles.tapCard}
+                    href={`/panel/pedidos/${o.id}`}
+                  >
+                    <span className={styles.row}>
+                      <strong>
+                        {shortTime(o.scheduled_window_start!)}–
+                        {shortTime(o.scheduled_window_end!)}
+                      </strong>
+                      <span className={styles.folio}>{o.folio}</span>
+                    </span>
+                    <span className={styles.muted}>
+                      {customerName(o.customers?.display_name)} ·{" "}
+                      {o.quantity_m3 ?? "?"} m³ · {orderStatusLabels.scheduled}
+                    </span>
+                    {overlaps(o) && (
+                      <span className={`${styles.tag} ${styles.tagWarn}`}>
+                        Ventana coincidente: revisar
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ),
+      )}
+      <details className={styles.fold}>
+        <summary>Ir a una fecha</summary>
+        <form className={styles.search}>
+          <input type="hidden" name="days" value={days} />
+          <label>
+            Desde
+            <input name="date" type="date" defaultValue={date} required />
+          </label>
+          <button>Ver agenda</button>
+        </form>
+      </details>
+      <p className={styles.muted}>
         Hora de Ciudad Juárez. Las coincidencias son ventanas a revisar; no
         representan disponibilidad de flota.
       </p>
-      {dates.map((d) => (
-        <section className={styles.card} key={d}>
-          <h2>
-            {new Date(`${d}T12:00Z`).toLocaleDateString("es-MX", {
-              timeZone: "America/Ciudad_Juarez",
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </h2>
-          <ul className={styles.list}>
-            {(orders ?? [])
-              .filter((o) => o.scheduled_date === d)
-              .map((o) => (
-                <li key={o.id}>
-                  <Link href={`/panel/pedidos/${o.id}`}>
-                    {o.folio} · {time(o.scheduled_window_start)}–
-                    {time(o.scheduled_window_end)}
-                  </Link>
-                  <p>
-                    <span className={styles.badge}>
-                      {orderStatusLabels.scheduled}
-                    </span>{" "}
-                    {customerName(o.customers?.display_name)} ·{" "}
-                    {o.quantity_m3} m³
-                  </p>
-                  {(orders ?? []).some(
-                    (other) =>
-                      other.id !== o.id &&
-                      other.scheduled_window_start &&
-                      other.scheduled_window_end &&
-                      o.scheduled_window_start &&
-                      o.scheduled_window_end &&
-                      other.scheduled_window_start < o.scheduled_window_end &&
-                      other.scheduled_window_end > o.scheduled_window_start,
-                  ) && (
-                    <p role="status">
-                      Ventana coincidente: revisar programación.
-                    </p>
-                  )}
-                </li>
-              ))}
-          </ul>
-          {!(orders ?? []).some((o) => o.scheduled_date === d) && (
-            <p>Sin entregas programadas.</p>
-          )}
-        </section>
-      ))}
     </>
   );
 }
