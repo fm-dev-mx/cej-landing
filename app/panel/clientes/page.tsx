@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { panelSession } from "@/lib/commercial/queries";
-import { count as plural, customerName } from "@/lib/panel/text";
+import { count as plural, customerName, searchKey } from "@/lib/panel/text";
 import styles from "../panel.module.scss";
 export default async function Customers({
   searchParams,
@@ -20,7 +20,7 @@ export default async function Customers({
     .range((page - 1) * 20, page * 20 - 1);
   if (q)
     query = query.or(
-      `display_name.ilike.%${q}%,primary_phone_norm.ilike.%${q}%`,
+      `display_name_key.ilike.%${searchKey(q)}%,primary_phone_norm.ilike.%${q}%`,
     );
   const { data, count, error } = await query;
   if (error) throw new Error("read_failed");

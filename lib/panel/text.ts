@@ -15,3 +15,18 @@ export function customerName(name: string | null | undefined): string {
   const clean = name?.trim();
   return clean ? clean : UNNAMED_CUSTOMER;
 }
+
+/**
+ * Search text as the database's `cej_search_key` stores it: no accents, lower case, single
+ * spaces, so «ÁLAMO» and «alamo» find «Álamo». PostgREST punctuation is removed first.
+ */
+export function searchKey(term = ""): string {
+  return term
+    .replace(/[^\p{L}\p{N}\s+\-]/gu, "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}

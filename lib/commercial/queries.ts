@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth/requirePermission";
 import { panelConfigured, createAdminClient } from "@/lib/supabase/server";
 import type { QuoteDocument, QuoteSnapshot } from "./quote";
 import { pendingData } from "./pending";
+import { searchKey } from "@/lib/panel/text";
 import type { Database } from "@/types/database";
 
 export async function panelSession() {
@@ -86,13 +87,14 @@ export async function loadChoices(
   const clean = (term = "") =>
     term.replace(/[^\p{L}\p{N}\s+\-]/gu, "").slice(0, 100);
   const term = clean(input.customerTerm);
+  const nameTerm = searchKey(input.customerTerm);
   let customerQuery = s.db
     .from("customers")
     .select("id,display_name,primary_phone_norm", { count: "exact" })
     .eq("company_id", s.company.id);
   if (term)
     customerQuery = customerQuery.or(
-      `display_name.ilike.%${term}%,primary_phone_norm.ilike.%${term}%${input.customerId ? `,id.eq.${input.customerId}` : ""}`,
+      `display_name_key.ilike.%${nameTerm}%,primary_phone_norm.ilike.%${term}%${input.customerId ? `,id.eq.${input.customerId}` : ""}`,
     );
   else if (input.customerId)
     customerQuery = customerQuery.eq("id", input.customerId);
@@ -104,10 +106,10 @@ export async function loadChoices(
       "customer_id",
       input.customerId ?? "00000000-0000-0000-0000-000000000000",
     );
-  const projectTerm = clean(input.projectTerm);
+  const projectTerm = searchKey(input.projectTerm);
   if (projectTerm)
     projectQuery = projectQuery.or(
-      `name.ilike.%${projectTerm}%${input.projectId ? `,id.eq.${input.projectId}` : ""}`,
+      `name_key.ilike.%${projectTerm}%${input.projectId ? `,id.eq.${input.projectId}` : ""}`,
     );
   else if (input.projectId)
     projectQuery = projectQuery.eq("id", input.projectId);

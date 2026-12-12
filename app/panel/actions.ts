@@ -287,7 +287,8 @@ export async function login(form: FormData) {
   redirect("/panel");
 }
 export async function logout() {
-  await (await createClient()).auth.signOut();
+  // Only this device: the default "global" scope also signs the user out of every other browser.
+  await (await createClient()).auth.signOut({ scope: "local" });
   redirect("/login");
 }
 export async function switchCompany(form: FormData) {

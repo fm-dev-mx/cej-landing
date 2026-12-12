@@ -2,7 +2,11 @@ import { orderStatusLabels } from "@/lib/schemas/internal/order-status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelSession } from "@/lib/commercial/queries";
-import { money, orderAmountLines } from "@/lib/commercial/quote";
+import {
+  money,
+  orderAmountLines,
+  orderVolumeLine,
+} from "@/lib/commercial/quote";
 import { customerName } from "@/lib/panel/text";
 import CommandForm from "@/components/panel/CommandForm";
 import styles from "../../panel.module.scss";
@@ -88,6 +92,9 @@ export default async function OrderDetail({
             customerName(o.customers?.display_name)
           )}{" "}
           · obra: {o.projects?.name ?? "Sin obra"}
+        </p>
+        <p>
+          <strong>{orderVolumeLine(o)}</strong>
         </p>
         <p>Dirección: {o.delivery_address_text}</p>
         {pendingIssues.length > 0 && (

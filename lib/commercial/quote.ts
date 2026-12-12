@@ -178,6 +178,13 @@ export const money = (n: number) =>
 type NumericField = number | string | null | undefined;
 const toAmount = (v: NumericField) =>
   v === null || v === undefined || v === "" ? null : Number(v);
+/** The stored volume, always visible so a wrong m³ can be caught after saving. */
+export function orderVolumeLine(o: { quantity_m3?: NumericField }): string {
+  const volume = toAmount(o.quantity_m3);
+  return volume === null
+    ? "Volumen: Desconocido"
+    : `Volumen: ${volume.toLocaleString("es-MX", { maximumFractionDigits: 3 })} m³`;
+}
 /**
  * Lines that break an order's stored total into price, subtotal, VAT and total.
  * Uses only stored amounts; VAT is the stored difference, never a recalculation.

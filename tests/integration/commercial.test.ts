@@ -26,6 +26,7 @@ import { submitLead } from "@/app/actions/submitLead";
 import { env } from "@/config/env";
 import { listOrders, loadChoices, loadTeam } from "@/lib/commercial/queries";
 import Customers from "@/app/panel/clientes/page";
+import { logout } from "@/app/panel/actions";
 
 const A = "ce000000-0000-4000-8000-000000000001",
   B = "ce000000-0000-4000-8000-000000000002";
@@ -947,6 +948,79 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
         searchParams: Promise.resolve({ q: `Filter, (${token}).` }),
       }),
     ).resolves.toBeTruthy();
+  });
+  // T1424: «Alamo» must find «Álamo» in orders, customers and obras (and the other way round).
+  it("searches customers, obras and orders ignoring accents and case", async () => {
+    await login();
+    const token = crypto
+      .randomUUID()
+      .replace(/[^a-f]/g, "")
+      .slice(0, 8);
+    const person = await executeCommand({
+      kind: "customer",
+      name: `Constructora Álamo ${token}`,
+      phone: "",
+    });
+    const project = await executeCommand({
+      kind: "project",
+      customer_id: person.id,
+      name: `Torre Álamo ${token}`,
+      address: "Synthetic accent fixture",
+      responsible_id: owner,
+    });
+    const placed = await executeCommand({
+      kind: "order",
+      customer_id: person.id,
+      input,
+      address: "Synthetic accent order",
+    });
+    for (const term of [
+      `alamo ${token}`,
+      `ÁLAMO ${token}`,
+      `Alamo  ${token}`,
+    ]) {
+      const orders = await listOrders({ q: term });
+      expect(orders.orders.map((o) => o.id)).toContain(placed.id);
+      const choices = await loadChoices({ customerTerm: term });
+      expect(choices.customers.map((c) => c.id)).toContain(person.id);
+      const obras = await loadChoices({
+        customerId: person.id,
+        projectTerm: `torre ${term}`,
+      });
+      expect(obras.projects.map((p) => p.id)).toEqual([project.id]);
+      const page = await Customers({
+        searchParams: Promise.resolve({ q: term }),
+      });
+      const countElement = page.props.children.find(
+        (child: { type?: string }) => child?.type === "p",
+      );
+      expect(countElement.props.children[0]).toBe("1 cliente");
+    }
+    await login("owner-b");
+    expect((await listOrders({ q: `alamo ${token}` })).total).toBe(0);
+    await login();
+  });
+  // T1424: «Salir» on the phone must not sign the same user out of the PC.
+  it("signs out only the current device", async () => {
+    const pc = createClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const signed = await pc.auth.signInWithPassword({
+      email: "owner-a@cej.invalid",
+      password: process.env.CEJ_TEST_PASSWORD!,
+    });
+    expect(signed.error).toBeNull();
+    await login();
+    await expect(logout()).rejects.toThrow(/NEXT_REDIRECT/);
+    const still = await pc.auth.getUser(signed.data.session!.access_token);
+    expect(still.error).toBeNull();
+    const refreshed = await pc.auth.refreshSession({
+      refresh_token: signed.data.session!.refresh_token,
+    });
+    expect(refreshed.error).toBeNull();
+    await login();
   });
   it("leases test deliveries, retries API failure and never resends accepted facts", async () => {
     const { data: fact } = await admin

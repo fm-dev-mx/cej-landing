@@ -79,6 +79,7 @@ test("customer creation and direct order confirm without deposit, schedule and p
     .getByRole("button", { name: "Guardar pedido en borrador" })
     .click();
   await expect(page).toHaveURL(/\/panel\/pedidos\/[0-9a-f-]+$/);
+  await expect(page.getByText("Volumen: 10 m³", { exact: true })).toBeVisible();
   const folio = await page.getByRole("heading", { level: 1 }).innerText();
   await page
     .getByLabel("El cliente aceptó esta oferta y el equipo confirma el pedido")
@@ -318,5 +319,50 @@ test("configuration shows a no-permission page to a viewer", async ({
   await page.goto("/panel/configuracion");
   await expect(
     page.getByRole("heading", { name: "No tienes permiso" }),
+  ).toBeVisible();
+});
+
+// T1424: the order address comes from the obra, and the stored m³ is visible after saving.
+// Also tries the rehearsal's 9 → 6 m³ case: type the volume and press Enter at once.
+test("direct order fills the obra address and keeps the volume typed before Enter", async ({
+  page,
+}) => {
+  const token = Date.now();
+  await page.goto("/panel/cotizar");
+  await page
+    .getByLabel("Capturar pedido directo, sin cotización previa")
+    .check();
+  await page
+    .getByText("Alta breve de cliente sin perder la captura", { exact: true })
+    .click();
+  await page.getByLabel("Nombre del nuevo cliente").fill(`Álamo ${token}`);
+  await page
+    .getByRole("button", { name: "Crear y seleccionar cliente" })
+    .click();
+  await expect(
+    page.getByRole("combobox", { name: "Cliente", exact: true }),
+  ).not.toHaveValue("");
+  await page
+    .getByText("Alta breve de obra para el cliente seleccionado", {
+      exact: true,
+    })
+    .click();
+  await page.getByLabel("Nombre de la nueva obra").fill(`Torre ${token}`);
+  await page
+    .getByLabel("Dirección de la nueva obra")
+    .fill("Avenida sintética 100");
+  await page.getByRole("button", { name: "Crear y seleccionar obra" }).click();
+  await expect(page.getByLabel("Dirección de entrega")).toHaveValue(
+    "Avenida sintética 100",
+  );
+  await page.getByLabel("Volumen solicitado (m³)").focus();
+  await page.keyboard.type("9");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/panel\/pedidos\/[0-9a-f-]+$/, {
+    timeout: 15000,
+  });
+  await expect(page.getByText("Volumen: 9 m³", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Dirección: Avenida sintética 100", { exact: true }),
   ).toBeVisible();
 });

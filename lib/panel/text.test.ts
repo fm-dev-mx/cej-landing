@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { agree, count, customerName, UNNAMED_CUSTOMER } from "./text";
+import {
+  agree,
+  count,
+  customerName,
+  searchKey,
+  UNNAMED_CUSTOMER,
+} from "./text";
 
 describe("panel text helpers", () => {
   it("pluralizes counts", () => {
@@ -21,5 +27,10 @@ describe("panel text helpers", () => {
     expect(customerName(null)).toBe(UNNAMED_CUSTOMER);
     expect(customerName("   ")).toBe(UNNAMED_CUSTOMER);
     expect(customerName(undefined)).toBe("Cliente sin nombre");
+  });
+  it("builds an accent-free search key like the database", () => {
+    expect(searchKey("  ÁLAMO   Ñandú ")).toBe("alamo nandu");
+    expect(searchKey("Torre, (Álamo).")).toBe("torre alamo");
+    expect(searchKey()).toBe("");
   });
 });
