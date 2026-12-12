@@ -174,12 +174,13 @@ export async function loadQuoteDocument(
     projectId: string | null;
     currentRevision: number;
     leadId: number | null;
+    customerPhone: string | null;
   }
 > {
   const s = await panelSession();
   const { data: q, error } = await s.db
     .from("quotes")
-    .select("*,customers(display_name),projects(name)")
+    .select("*,customers(display_name,primary_phone_norm),projects(name)")
     .eq("id", id)
     .eq("company_id", s.company.id)
     .single();
@@ -215,5 +216,6 @@ export async function loadQuoteDocument(
     customerId: revision.customer_id,
     projectId: revision.project_id,
     leadId: revision.lead_id,
+    customerPhone: q.customers?.primary_phone_norm ?? null,
   };
 }
