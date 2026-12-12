@@ -1,0 +1,32 @@
+.field {
+  display: grid;
+  gap: var(--sp-1);
+  font-weight: 600;
+  margin-block: var(--sp-2);
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: var(--sp-2);
+}
+.end {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--c-step-current-soft);
+  font-weight: 700;
+}
+.error {
+  color: var(--c-error-text);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.check {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
