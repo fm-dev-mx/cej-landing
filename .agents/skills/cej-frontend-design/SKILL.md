@@ -1,5 +1,5 @@
 ---
-name: Frontend Design & UX Specialist (Next.js)
+name: cej-frontend-design
 description: Strict guidelines for creating lightweight, SEO-optimized, accessible, and highly aesthetic UI components for the landing page without using heavy UI frameworks.
 ---
 
