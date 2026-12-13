@@ -943,6 +943,24 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       (child: { type?: string }) => child?.type === "p",
     );
     expect(countElement.props.children[0]).toBe("0 clientes");
+    // Spaces and signs only are an empty search (the term is trimmed, so the
+    // name filter is never sent as ilike.%%).
+    const blankChoices = await loadChoices({ customerTerm: " ().  " });
+    const allChoices = await loadChoices({});
+    expect(blankChoices.customerCount).toBe(allChoices.customerCount);
+    expect(blankChoices.customers).toEqual(allChoices.customers);
+    const blank = await Customers({
+      searchParams: Promise.resolve({ q: " ().  " }),
+    });
+    const blankCount = blank.props.children.find(
+      (child: { type?: string }) => child?.type === "p",
+    );
+    const none = await Customers({ searchParams: Promise.resolve({}) });
+    expect(blankCount.props.children[0]).toBe(
+      none.props.children.find(
+        (child: { type?: string }) => child?.type === "p",
+      ).props.children[0],
+    );
     await expect(
       Customers({
         searchParams: Promise.resolve({ q: `Filter, (${token}).` }),

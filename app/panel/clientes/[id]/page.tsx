@@ -79,107 +79,136 @@ export default async function CustomerDetail({
     throw new Error("read_failed");
   const projectOptions =
     projects.data?.map((p) => ({ value: p.id, label: p.name })) ?? [];
+  const phone = customer.data.primary_phone_norm;
+  const canEdit = s.role !== "viewer";
   return (
     <>
-      <Link href="/panel/clientes">Clientes</Link>
+      <Link href="/panel/clientes">‹ Clientes</Link>
       <h1>{customerName(customer.data.display_name)}</h1>
-      <p>{customer.data.primary_phone_norm ?? "Sin teléfono conocido"}</p>
-      <div className={styles.grid}>
-        <section className={styles.card}>
-          <h2>Obras</h2>
-          <ul>
-            {projects.data?.map((p) => (
-              <li key={p.id}>
-                {p.name} · {p.address} · responsable{" "}
-                {team.find((m) => m.value === p.responsible_id)?.label ??
-                  "Miembro inactivo"}
-              </li>
-            ))}
-          </ul>
-          {s.role !== "viewer" && (
-            <CommandForm
-              kind="project"
-              payload={{ customer_id: id }}
-              fields={[
-                { name: "name", label: "Nombre de obra", required: true },
-                { name: "address", label: "Dirección de obra", required: true },
-                {
-                  name: "responsible_id",
-                  label: "Responsable de obra",
-                  type: "select",
-                  required: true,
-                  value: s.userId,
-                  options: team,
-                },
-              ]}
-              label="Guardar obra"
-            />
-          )}
-        </section>
-        {s.role !== "viewer" && (
-          <section className={styles.card}>
-            <h2>Próxima acción</h2>
-            <CommandForm
-              kind="followup"
-              payload={{ customer_id: id }}
-              fields={[
-                {
-                  name: "responsible_id",
-                  label: "Responsable de seguimiento",
-                  type: "select",
-                  required: true,
-                  value: s.userId,
-                  options: team,
-                },
-                {
-                  name: "project_id",
-                  label: "Obra (opcional)",
-                  type: "select",
-                  options: projectOptions,
-                },
-                { name: "action", label: "Acción a realizar", required: true },
-                {
-                  name: "due_at",
-                  label: "Recordar (hora de tu dispositivo)",
-                  type: "datetime-local",
-                  required: true,
-                },
-              ]}
-              label="Guardar seguimiento"
-            />
-            <h2>Solicitud real del cliente</h2>
-            <p>
-              Registra únicamente una solicitud que haya ocurrido. Cotizar o
-              copiar no genera una solicitud.
-            </p>
-            <CommandForm
-              kind="request"
-              payload={{ customer_id: id }}
-              fields={[
-                {
-                  name: "occurred_at",
-                  label: "Fecha real de solicitud (hora de tu dispositivo)",
-                  type: "datetime-local",
-                  required: true,
-                },
-                {
-                  name: "source_channel",
-                  label: "Canal real de solicitud",
-                  type: "select",
-                  options: [
-                    { value: "phone_call", label: "Llamada" },
-                    { value: "chat", label: "WhatsApp / conversación" },
-                    { value: "website", label: "Web" },
-                    { value: "physical_store", label: "Presencial" },
-                  ],
-                },
-                { name: "origin", label: "Origen conocido (opcional)" },
-              ]}
-              label="Registrar solicitud real"
-            />
-          </section>
+      <p className={styles.muted}>{phone ?? "Sin teléfono conocido"}</p>
+      <div className={styles.actions3}>
+        {phone ? (
+          <a className={styles.buttonSecondary} href={`tel:+${phone}`}>
+            Llamar
+          </a>
+        ) : (
+          <span className={styles.muted}>Sin teléfono</span>
+        )}
+        {canEdit && (
+          <>
+            <Link
+              className={styles.button}
+              href={`/panel/cotizar?customer=${id}&modo=pedido`}
+            >
+              Nuevo pedido
+            </Link>
+            <Link
+              className={styles.buttonSecondary}
+              href={`/panel/cotizar?customer=${id}`}
+            >
+              Cotizar
+            </Link>
+          </>
         )}
       </div>
+      <details className={styles.fold}>
+        <summary>Obras ({projects.data?.length ?? 0})</summary>
+        <ul>
+          {projects.data?.map((p) => (
+            <li key={p.id}>
+              {p.name} · {p.address} · responsable{" "}
+              {team.find((m) => m.value === p.responsible_id)?.label ??
+                "Miembro inactivo"}
+            </li>
+          ))}
+        </ul>
+        {canEdit && (
+          <CommandForm
+            kind="project"
+            payload={{ customer_id: id }}
+            fields={[
+              { name: "name", label: "Nombre de obra", required: true },
+              { name: "address", label: "Dirección de obra", required: true },
+              {
+                name: "responsible_id",
+                label: "Responsable de obra",
+                type: "select",
+                required: true,
+                value: s.userId,
+                options: team,
+              },
+            ]}
+            label="Guardar obra"
+          />
+        )}
+      </details>
+      {canEdit && (
+        <details className={styles.fold}>
+          <summary>Próxima acción</summary>
+          <CommandForm
+            kind="followup"
+            payload={{ customer_id: id }}
+            fields={[
+              {
+                name: "responsible_id",
+                label: "Responsable de seguimiento",
+                type: "select",
+                required: true,
+                value: s.userId,
+                options: team,
+              },
+              {
+                name: "project_id",
+                label: "Obra (opcional)",
+                type: "select",
+                options: projectOptions,
+              },
+              { name: "action", label: "Acción a realizar", required: true },
+              {
+                name: "due_at",
+                label: "Recordar (hora de tu dispositivo)",
+                type: "datetime-local",
+                required: true,
+              },
+            ]}
+            label="Guardar seguimiento"
+          />
+        </details>
+      )}
+      {canEdit && (
+        <details className={styles.fold}>
+          <summary>Registrar solicitud real</summary>
+          <p>
+            Registra únicamente una solicitud que haya ocurrido. Cotizar o
+            copiar no genera una solicitud.
+          </p>
+          <CommandForm
+            kind="request"
+            payload={{ customer_id: id }}
+            fields={[
+              {
+                name: "occurred_at",
+                label: "Fecha real de solicitud (hora de tu dispositivo)",
+                type: "datetime-local",
+                required: true,
+              },
+              {
+                name: "source_channel",
+                label: "Canal real de solicitud",
+                type: "select",
+                options: [
+                  { value: "phone_call", label: "Llamada" },
+                  { value: "chat", label: "WhatsApp / conversación" },
+                  { value: "website", label: "Web" },
+                  { value: "physical_store", label: "Presencial" },
+                ],
+              },
+              { name: "origin", label: "Origen conocido (opcional)" },
+            ]}
+            label="Registrar solicitud real"
+          />
+        </details>
+      )}
       <section className={styles.card}>
         <h2>Solicitudes reales</h2>
         <p>

@@ -10,7 +10,11 @@ export default async function Customers({
   const params = await searchParams;
   const s = await panelSession();
   const page = Math.max(1, Math.trunc(Number(params.page) || 1));
-  const q = (params.q ?? "").replace(/[^\p{L}\p{N}\s+\-]/gu, "").slice(0, 100);
+  // Trimmed: a search of spaces only is an empty search, never ilike.%%.
+  const q = (params.q ?? "")
+    .replace(/[^\p{L}\p{N}\s+\-]/gu, "")
+    .trim()
+    .slice(0, 100);
   let query = s.db
     .from("customers")
     .select("*", { count: "exact" })
