@@ -3,6 +3,8 @@
 // creates must be visible through the REST API. A missing object answers 404 (or 42703 for a
 // computed field); an existing one answers anything else, usually «permission denied» for anon.
 // Only GET requests are sent: PostgREST runs them in a read-only transaction.
+// Not seen: what runs inside `do $$ … $$`, views removed by a `cascade`, and whether a function
+// dropped and re-created with the same arguments is the old one or the new one.
 //
 //   pnpm check:prod-schema --url=https://<ref>.supabase.co --key=sb_publishable_…
 //   (or PROD_SUPABASE_URL / PROD_SUPABASE_PUBLISHABLE_KEY in the environment)
@@ -26,11 +28,12 @@ const ALTER = new RegExp(
   String.raw`\balter\s+(table|view|materialized\s+view|function)\s+(?:if\s+exists\s+)?(?:only\s+)?${NAME}([\s\S]*)`,
   "i",
 );
-const ADD_COLUMN = /^add\s+column\s+(?:if\s+not\s+exists\s+)?"?([a-z_][a-z0-9_]*)"?/i;
+const ADD_COLUMN = /^add\s+(?!(?:constraint|primary|foreign|unique|check|exclude)\b)(?:column\s+)?(?:if\s+not\s+exists\s+)?"?([a-z_][a-z0-9_]*)"?/i;
 const DROP_COLUMN = /^drop\s+(?!constraint\b)(?:column\s+)?(?:if\s+exists\s+)?"?([a-z_][a-z0-9_]*)"?/i;
 const RENAME_TO = /^rename\s+to\s+"?([a-z_][a-z0-9_]*)"?/i;
 const RENAME_COLUMN = /^rename\s+(?!constraint\b)(?:column\s+)?"?([a-z_][a-z0-9_]*)"?\s+to\s+"?([a-z_][a-z0-9_]*)"?/i;
-const DROP = /\bdrop\s+(table|view|function|materialized\s+view)\s+(?:if\s+exists\s+)?([\s\S]*)/i;
+const SET_SCHEMA = /^set\s+schema\s+"?([a-z_][a-z0-9_]*)"?/i;
+const DROP = /^\s*drop\s+(table|view|function|materialized\s+view)\s+(?:if\s+exists\s+)?([\s\S]*)/i;
 const OBJECT_NAME = new RegExp(`^${NAME}`, "i");
 
 /**
@@ -94,8 +97,8 @@ function splitParams(list) {
   let depth = 0;
   let current = "";
   for (const ch of list) {
-    if (ch === "(") depth++;
-    if (ch === ")") depth--;
+    if (ch === "(" || ch === "[") depth++;
+    if (ch === ")" || ch === "]") depth--;
     if (ch === "," && depth === 0) {
       out.push(current.trim());
       current = "";
@@ -165,7 +168,9 @@ export function planProbes(files) {
     const dropped = new Map(); // dropped by this file: a re-create in the same file proves nothing new
     const add = (key, probe, label) => {
       if (live.has(key)) return; // a replace of an earlier object proves nothing new
-      live.set(key, dropped.get(key) ?? { at, probe, label });
+      const old = dropped.get(key);
+      // The key holds argument types only: renamed parameters are a new probe.
+      live.set(key, old && old.probe?.path === probe?.path ? old : { at, probe, label });
     };
     const remove = (match) => {
       for (const [key, entry] of live)
@@ -192,6 +197,14 @@ export function planProbes(files) {
     };
 
     const alter = (kind, name, rest) => {
+      const schema = SET_SCHEMA.exec(rest)?.[1];
+      // Only `public` is exposed: an object moved away can no longer be asked for.
+      if (schema && schema.toLowerCase() !== "public") {
+        remove((key, entry) =>
+          kind === "function" ? key.startsWith(`fn:${name}(`) : key === `rel:${name}` || columnsOf(name)(key, entry),
+        );
+        return;
+      }
       if (kind === "function") {
         const open = rest.indexOf("(");
         const inside = open === -1 ? undefined : balanced(rest, open);
@@ -257,7 +270,7 @@ export function planProbes(files) {
       const altered = ALTER.exec(statement);
       if (altered) alter(altered[1].toLowerCase(), altered[2].toLowerCase(), altered[3].trim());
       const removed = DROP.exec(statement);
-      if (removed && !altered) drop(removed[1].toLowerCase(), removed[2].trim());
+      if (removed) drop(removed[1].toLowerCase(), removed[2].trim());
     }
   });
 
@@ -277,11 +290,20 @@ export function isMissing(status, body) {
   return status === 404 && code === undefined;
 }
 
-/** True for keys that must never leave the server: new `sb_secret_` keys and legacy service_role JWTs. */
+/** True unless the key is provably public: an `sb_publishable_` key or a legacy anon JWT. */
+/** Whether an answer says nothing about the object: the API or the database could not look. */
+export function isUnanswered(status, body) {
+  const code = body && typeof body === "object" && typeof body.code === "string" ? body.code : undefined;
+  if (status === 429 || status === 540) return true; // rate limit, paused project
+  if (code === undefined) return status >= 400 && status !== 404;
+  // PostgREST connection and JWT errors; database connection, resource and shutdown errors.
+  return /^(PGRST[03]|08|53|57|58)/.test(code);
+}
+
 export function isSecretKey(raw) {
   const key = raw.trim();
-  if (key.startsWith("sb_secret_")) return true;
-  if (!key.startsWith("eyJ")) return false;
+  if (key.startsWith("sb_publishable_")) return false;
+  if (!key.startsWith("eyJ")) return true;
   try {
     const claims = JSON.parse(Buffer.from(key.split(".")[1] ?? "", "base64url").toString());
     return claims.role !== "anon";
@@ -299,7 +321,7 @@ const say = (line) => process.stdout.write(`${line}\n`);
 
 async function main() {
   const url = argument("url", "PROD_SUPABASE_URL");
-  const key = argument("key", "PROD_SUPABASE_PUBLISHABLE_KEY");
+  const key = argument("key", "PROD_SUPABASE_PUBLISHABLE_KEY")?.trim();
   if (!url || !key || !/^https:\/\//.test(url)) {
     console.error(
       "Uso: pnpm check:prod-schema --url=https://<ref>.supabase.co --key=<llave publicable>\n" +
@@ -308,7 +330,7 @@ async function main() {
     process.exit(2);
   }
   if (isSecretKey(key)) {
-    console.error("Esa es una llave secreta (service_role o sb_secret_): usa la publicable.");
+    console.error("Esa llave no es publicable (sb_publishable_… o anon): no se envía.");
     process.exit(2);
   }
   const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations");
@@ -323,15 +345,16 @@ async function main() {
       let res;
       try {
         res = await fetch(base + probe.path, { method: "GET", headers: { apikey: key } });
-      } catch (error) {
-        console.error(`No se pudo llegar a la API: ${error.message}`);
-        process.exit(2);
-      }
-      if (res.status === 401 && !(await res.clone().json().catch(() => ({}))).code) {
-        console.error("La API rechazó la llave (401 sin código): revisa la llave publicable.");
+      } catch {
+        // The error text can quote the header, and with it the key.
+        console.error(`No se pudo llegar a la API de ${new URL(url).host}: revisa la dirección, la llave y la red.`);
         process.exit(2);
       }
       const body = await res.json().catch(() => undefined);
+      if (isUnanswered(res.status, body)) {
+        console.error(`La API no pudo contestar por ${probe.label} (HTTP ${res.status} ${body?.code ?? "sin código"}): no se sabe si existe.`);
+        process.exit(2);
+      }
       if (isMissing(res.status, body)) absent.push(probe.label);
     }
     const name = plan.file.replace(/\.sql$/, "");

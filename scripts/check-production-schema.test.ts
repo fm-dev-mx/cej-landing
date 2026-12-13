@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isMissing, isSecretKey, planProbes, stripSql } from "./check-production-schema.mjs";
+import { isMissing, isSecretKey, isUnanswered, planProbes, stripSql } from "./check-production-schema.mjs";
 
 const dir = path.resolve(__dirname, "..", "supabase", "migrations");
 const files = readdirSync(dir)
@@ -131,6 +131,31 @@ describe("objects dropped and re-created", () => {
     ).toEqual([["v"], []]);
   });
 
+  it("asks with the new parameter names after a drop and re-create", () => {
+    const result = replay(
+      "create function f(a int) returns int language sql as $$1$$;",
+      "drop function f(int); create function f(b int) returns int language sql as $$1$$;",
+    );
+    expect(result.map((p) => p.probes.map((probe) => probe.path))).toEqual([[], ["rpc/f?b=0"]]);
+  });
+
+  it("does not read a publication change as a dropped table", () => {
+    expect(expected("create table t (id int);", "alter publication p drop table t;")).toEqual([["t"], []]);
+  });
+
+  it("forgets what moves to another schema", () => {
+    expect(expected("create table t (id int);", "alter table public.t set schema private;")).toEqual([[], []]);
+  });
+
+  it("probes a column added without COLUMN, and a function with an array default", () => {
+    expect(
+      expected(
+        "alter table t add a int, add constraint c check (a > 0);",
+        "create function f(x int[] default array[1,2]) returns int language sql as $$1$$;",
+      ),
+    ).toEqual([["t.a"], ["f()"]]);
+  });
+
   it("drops every table of a list, and only the overload that was named", () => {
     expect(
       expected(
@@ -208,6 +233,11 @@ describe("isSecretKey", () => {
     expect(isSecretKey(" sb_publishable_abc ")).toBe(false);
   });
 
+  it("refuses anything else that is not provably public", () => {
+    expect(isSecretKey("sbp_abc")).toBe(true);
+    expect(isSecretKey('"sb_secret_abc"')).toBe(true);
+  });
+
   it("accepts publishable and anon keys", () => {
     expect(isSecretKey("sb_publishable_abc")).toBe(false);
     expect(isSecretKey(jwt("anon"))).toBe(false);
@@ -225,5 +255,24 @@ describe("isMissing on answers seen from production", () => {
     expect(isMissing(401, { code: "42501" })).toBe(false);
     expect(isMissing(400, { code: "22P02" })).toBe(false);
     expect(isMissing(200, [])).toBe(false);
+  });
+});
+
+describe("isUnanswered", () => {
+  it("does not count an outage, a limit or a rejected key as an answer", () => {
+    expect(isUnanswered(503, { code: "PGRST002" })).toBe(true);
+    expect(isUnanswered(401, { code: "PGRST301" })).toBe(true);
+    expect(isUnanswered(401, undefined)).toBe(true);
+    expect(isUnanswered(429, {})).toBe(true);
+    expect(isUnanswered(540, undefined)).toBe(true);
+    expect(isUnanswered(500, { code: "57014" })).toBe(true);
+  });
+
+  it("counts permission, argument and missing answers", () => {
+    expect(isUnanswered(200, [])).toBe(false);
+    expect(isUnanswered(401, { code: "42501" })).toBe(false);
+    expect(isUnanswered(400, { code: "22P02" })).toBe(false);
+    expect(isUnanswered(404, { code: "PGRST202" })).toBe(false);
+    expect(isUnanswered(404, undefined)).toBe(false);
   });
 });
