@@ -17,13 +17,15 @@ Read with the owner's approval through the Supabase connector, catalog only (mig
 - **Data:** 1 company, 2 memberships, 2 profiles. Orders, customers, quotes, payments, import rows and leads show 0 rows, so the historical workbook has not been promoted to Production orders yet.
 - **Application:** PRs 41 to 49 are merged and deployed; the keepalive schedule keeps the project from pausing (PRs 48 and 49).
 
+**Update 2026-12-13:** `main` now carries a 12th migration, `202612120001_accent_insensitive_search.sql` (search function only, re-runnable like items 8 and 9). The 2026-12-09 read predates it, so it is **not confirmed applied** in Production. `pnpm check:prod-schema --url=<ref>.supabase.co --key=<publishable key>` (read-only GET requests with the public key; exit 0 all applied, 1 missing, 2 unreachable) checks every migration's objects; the owner or an agent with the public key runs it before the import. It cannot see the body of a re-created function, so for migration 12 the owner also confirms in the Supabase migration list that it is recorded. Not run here: no key was used and no Production access was made in this revision.
+
 What remains of the cutover is therefore the historical import and its reconciliation (section B), with a backup before it (checklist item 4) and the recovery cases of section D.
 
 ## A. Additive migration plan
 
-### A.1 What exists in `main` (11 migrations, not 6)
+### A.1 What exists in `main` (12 migrations, not 6; the table lists the first 11)
 
-The verification log in `first-increment.md` replayed the first six; `main` now carries eleven. All of them were replayed only against an empty synthetic database.
+The verification log in `first-increment.md` replayed the first six; `main` now carries twelve (the 12th, `202612120001_accent_insensitive_search`, only re-creates the search function and is not in the table). All of them were replayed only against an empty synthetic database.
 
 | #   | File                                         | Kind                                                                                           | Safe on an existing target as-is?                                                                                                                                                                                                                                  |
 | --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
