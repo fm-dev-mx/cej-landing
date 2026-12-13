@@ -85,7 +85,11 @@ export async function loadChoices(
 ) {
   const s = await requirePermission("read");
   const clean = (term = "") =>
-    term.replace(/[^\p{L}\p{N}\s+\-]/gu, "").slice(0, 100);
+    // Trimmed: spaces only are an empty search, never ilike.%%.
+    term
+      .replace(/[^\p{L}\p{N}\s+\-]/gu, "")
+      .trim()
+      .slice(0, 100);
   const term = clean(input.customerTerm);
   const nameTerm = searchKey(input.customerTerm);
   let customerQuery = s.db
@@ -94,14 +98,7 @@ export async function loadChoices(
     .eq("company_id", s.company.id);
   if (term)
     customerQuery = customerQuery.or(
-      [
-        // Signs only leave no name key: skip it so ilike.%% never lists everyone.
-        nameTerm && `display_name_key.ilike.%${nameTerm}%`,
-        `primary_phone_norm.ilike.%${term}%`,
-        input.customerId && `id.eq.${input.customerId}`,
-      ]
-        .filter(Boolean)
-        .join(","),
+      `display_name_key.ilike.%${nameTerm}%,primary_phone_norm.ilike.%${term}%${input.customerId ? `,id.eq.${input.customerId}` : ""}`,
     );
   else if (input.customerId)
     customerQuery = customerQuery.eq("id", input.customerId);
