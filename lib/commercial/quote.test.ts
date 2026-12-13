@@ -183,7 +183,7 @@ describe("order volume line", () => {
     expect(orderVolumeLine({ quantity_m3: "12.5" })).toBe("Volumen: 12.5 m³");
   });
   it("says the volume is unknown instead of hiding it", () => {
-    expect(orderVolumeLine({ quantity_m3: null })).toBe("Volumen: Desconocido");
+    expect(orderVolumeLine({ quantity_m3: null })).toBe("Volumen: sin dato");
   });
 });
 

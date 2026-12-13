@@ -94,7 +94,14 @@ export async function loadChoices(
     .eq("company_id", s.company.id);
   if (term)
     customerQuery = customerQuery.or(
-      `display_name_key.ilike.%${nameTerm}%,primary_phone_norm.ilike.%${term}%${input.customerId ? `,id.eq.${input.customerId}` : ""}`,
+      [
+        // Signs only leave no name key: skip it so ilike.%% never lists everyone.
+        nameTerm && `display_name_key.ilike.%${nameTerm}%`,
+        `primary_phone_norm.ilike.%${term}%`,
+        input.customerId && `id.eq.${input.customerId}`,
+      ]
+        .filter(Boolean)
+        .join(","),
     );
   else if (input.customerId)
     customerQuery = customerQuery.eq("id", input.customerId);

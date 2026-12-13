@@ -943,6 +943,15 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       (child: { type?: string }) => child?.type === "p",
     );
     expect(countElement.props.children[0]).toBe("0 clientes");
+    // Signs only leave no name key: the search must not turn into «every customer».
+    expect((await loadChoices({ customerTerm: "+-+" })).customerCount).toBe(0);
+    const signs = await Customers({
+      searchParams: Promise.resolve({ q: "+-+" }),
+    });
+    const signsCount = signs.props.children.find(
+      (child: { type?: string }) => child?.type === "p",
+    );
+    expect(signsCount.props.children[0]).toBe("0 clientes");
     await expect(
       Customers({
         searchParams: Promise.resolve({ q: `Filter, (${token}).` }),

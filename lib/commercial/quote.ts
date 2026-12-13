@@ -182,7 +182,7 @@ const toAmount = (v: NumericField) =>
 export function orderVolumeLine(o: { quantity_m3?: NumericField }): string {
   const volume = toAmount(o.quantity_m3);
   return volume === null
-    ? "Volumen: Desconocido"
+    ? "Volumen: sin dato"
     : `Volumen: ${volume.toLocaleString("es-MX", { maximumFractionDigits: 3 })} m³`;
 }
 /**

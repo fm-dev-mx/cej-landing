@@ -18,10 +18,13 @@ export default async function Customers({
     .order("display_name")
     .order("id")
     .range((page - 1) * 20, page * 20 - 1);
-  if (q)
+  const key = searchKey(q);
+  // A query of signs only has no name key: never send ilike.%% (every customer).
+  if (key)
     query = query.or(
-      `display_name_key.ilike.%${searchKey(q)}%,primary_phone_norm.ilike.%${q}%`,
+      `display_name_key.ilike.%${key}%,primary_phone_norm.ilike.%${q}%`,
     );
+  else if (q.trim()) query = query.ilike("primary_phone_norm", `%${q.trim()}%`);
   const { data, count, error } = await query;
   if (error) throw new Error("read_failed");
   return (
