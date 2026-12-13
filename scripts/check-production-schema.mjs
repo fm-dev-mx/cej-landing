@@ -161,6 +161,18 @@ export function isMissing(status, body) {
   return status === 404 && code === undefined;
 }
 
+/** True for keys that must never leave the server: new `sb_secret_` keys and legacy service_role JWTs. */
+export function isSecretKey(key) {
+  if (key.startsWith("sb_secret_")) return true;
+  if (!key.startsWith("eyJ")) return false;
+  try {
+    const claims = JSON.parse(Buffer.from(key.split(".")[1] ?? "", "base64url").toString());
+    return claims.role !== "anon";
+  } catch {
+    return true; // an unreadable JWT is not provably public
+  }
+}
+
 function argument(name, envName) {
   const flag = process.argv.find((a) => a.startsWith(`--${name}=`));
   return flag ? flag.slice(name.length + 3) : process.env[envName];
@@ -178,8 +190,8 @@ async function main() {
     );
     process.exit(2);
   }
-  if (/^eyJ/.test(key) && JSON.parse(Buffer.from(key.split(".")[1] ?? "", "base64url").toString() || "{}").role === "service_role") {
-    console.error("Esa es la llave service_role: usa la publicable.");
+  if (isSecretKey(key)) {
+    console.error("Esa es una llave secreta (service_role o sb_secret_): usa la publicable.");
     process.exit(2);
   }
   const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations");
@@ -209,7 +221,8 @@ async function main() {
     if (absent.length) {
       missing++;
       say(`FALTA     ${name}: no existe ${absent.join(", ")}`);
-    } else if (plan.probes.length) say(`aplicada  ${name} (${plan.probes.length} objetos)`);
+    } else if (plan.probes.length)
+      say(`aplicada  ${name} (${plan.probes.length} objetos nuevos presentes; políticas, permisos e índices no se ven)`);
     else say(`sin dato  ${name}: no crea tablas ni funciones visibles por la API`);
   }
   if (missing) {

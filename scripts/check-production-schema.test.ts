@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isMissing, planProbes } from "./check-production-schema.mjs";
+import { isMissing, isSecretKey, planProbes } from "./check-production-schema.mjs";
 
 const dir = path.resolve(__dirname, "..", "supabase", "migrations");
 const files = readdirSync(dir)
@@ -83,6 +83,22 @@ describe("planProbes on synthetic SQL", () => {
     ]);
     expect(only.probes).toEqual([]);
     expect(only.unverifiable).toEqual(["f()"]);
+  });
+});
+
+describe("isSecretKey", () => {
+  const jwt = (role: string) =>
+    `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.sig`;
+
+  it("refuses secret, service_role and unreadable keys", () => {
+    expect(isSecretKey("sb_secret_abc")).toBe(true);
+    expect(isSecretKey(jwt("service_role"))).toBe(true);
+    expect(isSecretKey("eyJnot-a-jwt")).toBe(true);
+  });
+
+  it("accepts publishable and anon keys", () => {
+    expect(isSecretKey("sb_publishable_abc")).toBe(false);
+    expect(isSecretKey(jwt("anon"))).toBe(false);
   });
 });
 
