@@ -49,7 +49,17 @@ export default async function QuoteDetail({
           <Link href="/panel/cotizaciones">‹ Cotizaciones</Link>
         )}
       </p>
-      <h1>Cotización lista</h1>
+      <h1>{ready ? "Cotización lista" : "Cotización con pendientes"}</h1>
+      {!ready && (
+        <p className={styles.note} role="status">
+          {doc.snapshot.pending_tax
+            ? "Falta definir el IVA."
+            : doc.snapshot.needs_approval && !doc.approved
+              ? "Falta la autorización de un dueño o administrador."
+              : "Faltan datos para la cotización formal."}{" "}
+          Revísalo antes de enviarla.
+        </p>
+      )}
       <QuoteTicket ticket={quoteTicket(doc)} />
       <QuoteShare
         text={text}

@@ -244,7 +244,8 @@ export default function ScheduleForm({
             type="button"
             className={panel.chip}
             aria-pressed={reason === r}
-            data-field={i === 0 ? "reason" : undefined}
+            // With «Otro» the error belongs to its text box, not the first chip.
+            data-field={i === 0 && reason !== "Otro" ? "reason" : undefined}
             onClick={() => setReason(reason === r ? "" : r)}
           >
             {r}
@@ -259,6 +260,7 @@ export default function ScheduleForm({
             maxLength={200}
             onChange={(e) => setOther(e.target.value)}
             aria-invalid={Boolean(errors.reason)}
+            aria-describedby={errors.reason ? `${uid}-reason` : undefined}
             data-field={errors.reason ? "reason" : undefined}
           />
         </label>

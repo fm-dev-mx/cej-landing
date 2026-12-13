@@ -1,6 +1,7 @@
 .shell {
   /* Height of the fixed bottom tab bar; content and docks stay above it. */
-  --panel-tabbar-h: 4rem;
+  /* Includes the home-indicator inset so tabs keep 4rem of usable height. */
+  --panel-tabbar-h: calc(4rem + env(safe-area-inset-bottom, 0px));
   min-height: 100dvh;
   background: var(--c-surface-light);
   color: var(--c-text);

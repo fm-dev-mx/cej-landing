@@ -67,8 +67,13 @@ export default function QuoteForm({
     initial?.type ?? "direct",
   );
   const [customer, setCustomer] = useState(customerId ?? "");
-  // No customer = generic quote; with a customer = formal quote.
-  const mode: "generic" | "formal" = customer ? "formal" : "generic";
+  // No customer = generic quote; with a customer = formal quote. A revision of a
+  // generic quote that already had this customer stays generic.
+  const mode: "generic" | "formal" =
+    customer &&
+    !(quoteId && initial?.mode === "generic" && customer === customerId)
+      ? "formal"
+      : "generic";
   // A new capture for a known customer starts on their first obra.
   const startProject =
     projectId ??
@@ -470,9 +475,11 @@ export default function QuoteForm({
           <small>
             {direct
               ? "(obligatorio en pedidos)"
-              : customer
+              : mode === "formal"
                 ? "· cotización formal"
-                : "(opcional) · sin cliente es genérica"}
+                : customer
+                  ? "· sigue genérica"
+                  : "(opcional) · sin cliente es genérica"}
           </small>
         </h2>
         <div className={panel.search}>

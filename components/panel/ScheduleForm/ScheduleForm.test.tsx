@@ -69,6 +69,9 @@ describe("ScheduleForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Escribe el motivo del cambio.",
     );
+    const box = screen.getByRole("textbox", { name: "Escribe el motivo" });
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(box).toHaveAccessibleDescription("Escribe el motivo del cambio.");
   });
 
   it("shows clashing orders and sends the confirmation on the next save", async () => {

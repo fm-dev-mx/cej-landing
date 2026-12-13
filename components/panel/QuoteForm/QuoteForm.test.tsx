@@ -90,6 +90,26 @@ describe("QuoteForm · Nuevo", () => {
     });
   });
 
+  it("keeps a revised generic quote generic when its customer is unchanged", async () => {
+    submit.mockResolvedValue({ ok: false, message: "sin persistencia" });
+    render(
+      <QuoteForm
+        customers={[norte]}
+        projects={obras}
+        customerId="c1"
+        quoteId="q9"
+        version={2}
+        initial={{ mode: "generic", volume: 5 } as never}
+      />,
+    );
+    expect(screen.queryByText(/cotización formal/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar revisión" }));
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    expect(submit.mock.calls[0][0]).toMatchObject({
+      input: { mode: "generic" },
+    });
+  });
+
   it("uses chips for concrete and service and keeps the strength valid", async () => {
     submit.mockResolvedValue({ ok: false, message: "x" });
     render(<QuoteForm customers={[]} projects={[]} />);
