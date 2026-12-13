@@ -5,6 +5,7 @@ import {
   documentLines,
   documentStatus,
   orderAmountLines,
+  orderVolumeLine,
 } from "./quote";
 import { quoteInputSchema, normalizePhone, type Company } from "./schemas";
 import { calcVolumeFromArea, calcQuote } from "@/lib/pricing";
@@ -174,6 +175,17 @@ it.each([
 ])("normalizes capture and import phone %s identically", (raw, expected) =>
   expect(normalizePhone(raw!)).toBe(expected),
 );
+
+describe("order volume line", () => {
+  // T1424: the order screen never showed the stored m³, so a wrong volume went unnoticed.
+  it("shows the stored volume in m³", () => {
+    expect(orderVolumeLine({ quantity_m3: 9 })).toBe("Volumen: 9 m³");
+    expect(orderVolumeLine({ quantity_m3: "12.5" })).toBe("Volumen: 12.5 m³");
+  });
+  it("says the volume is unknown instead of hiding it", () => {
+    expect(orderVolumeLine({ quantity_m3: null })).toBe("Volumen: Desconocido");
+  });
+});
 
 describe("order amount breakdown", () => {
   it("shows price, subtotal, stored VAT difference and total", () => {

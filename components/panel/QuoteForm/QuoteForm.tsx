@@ -87,7 +87,11 @@ export default function QuoteForm({
   );
   const [reason, setReason] = useState(initial?.reason ?? "");
   const [lead, setLead] = useState(leadId !== undefined ? String(leadId) : "");
-  const [address, setAddress] = useState("");
+  const initialAddress =
+    projects.find((p) => p.id === projectId)?.address ?? "";
+  const [address, setAddress] = useState(initialAddress);
+  // Last address copied from an obra: replaced when the obra changes, unlike a typed one.
+  const autoAddress = useRef(initialAddress);
 
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, setPending] = useState(false);
@@ -115,6 +119,15 @@ export default function QuoteForm({
   const lookupVersion = useRef(0);
   const customerSelectRef = useRef<HTMLSelectElement>(null);
   const [addedProjects, setAddedProjects] = useState<Props["projects"]>([]);
+
+  function selectProject(id: string, known: Props["projects"]) {
+    setSelectedProject(id);
+    const next = known.find((p) => p.id === id)?.address ?? "";
+    if (address.trim() === "" || address === autoAddress.current) {
+      autoAddress.current = next;
+      setAddress(next);
+    }
+  }
 
   // Live total preview
   const [preview, setPreview] = useState<QuotePreviewResult | null>(null);
@@ -207,7 +220,7 @@ export default function QuoteForm({
             ...addedProjects.filter((p) => p.customer_id === selectedCustomer),
           ].filter((p) => p.customer_id === selectedCustomer);
           if (custProjects.length > 0 && !selectedProject) {
-            setSelectedProject(custProjects[0].id);
+            selectProject(custProjects[0].id, custProjects);
           }
         }
       }
@@ -228,18 +241,14 @@ export default function QuoteForm({
   ) {
     setCustomer(newCustomerId);
     if (!newCustomerId) {
-      setSelectedProject("");
+      selectProject("", []);
       return;
     }
     const matchingProjects = [
       ...currentChoices.projects,
       ...addedProjects.filter((p) => p.customer_id === newCustomerId),
     ].filter((p) => p.customer_id === newCustomerId);
-    if (matchingProjects.length > 0) {
-      setSelectedProject(matchingProjects[0].id);
-    } else {
-      setSelectedProject("");
-    }
+    selectProject(matchingProjects[0]?.id ?? "", matchingProjects);
     void lookup(newCustomerId);
   }
 
@@ -383,16 +392,14 @@ export default function QuoteForm({
                 label="Crear y seleccionar obra"
                 onSaved={(r, data) => {
                   if (r.id) {
-                    setAddedProjects((prev) => [
-                      ...prev,
-                      {
-                        id: r.id!,
-                        customer_id: customer,
-                        name: String(data.name),
-                        address: String(data.address),
-                      },
-                    ]);
-                    setSelectedProject(r.id);
+                    const created = {
+                      id: r.id!,
+                      customer_id: customer,
+                      name: String(data.name),
+                      address: String(data.address),
+                    };
+                    setAddedProjects((prev) => [...prev, created]);
+                    selectProject(created.id, [created]);
                   }
                 }}
               />
@@ -527,7 +534,12 @@ export default function QuoteForm({
                 key={customer}
                 name="project"
                 value={selectedProject}
-                onChange={(e) => setSelectedProject(e.target.value)}
+                onChange={(e) =>
+                  selectProject(e.target.value, [
+                    ...choices.projects,
+                    ...addedProjects,
+                  ])
+                }
               >
                 <option value="">Sin obra asociada</option>
                 {[

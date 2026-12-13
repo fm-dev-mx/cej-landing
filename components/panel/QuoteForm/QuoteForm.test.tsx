@@ -221,4 +221,64 @@ describe("QuoteForm", () => {
       expect(discountInput).toHaveValue(500);
     });
   });
+  // T1424: choosing the obra left the delivery address empty, so the operator retyped it.
+  it("fills the delivery address from the chosen obra without overwriting a typed one", () => {
+    const customers = [
+      {
+        id: "c1",
+        display_name: "Constructora Norte",
+        primary_phone_norm: null,
+      },
+    ];
+    const projects = [
+      { id: "p1", customer_id: "c1", name: "Torre", address: "Av. Uno 100" },
+      { id: "p2", customer_id: "c1", name: "Bodega", address: "Calle Dos 22" },
+    ];
+    render(
+      <QuoteForm customers={customers} projects={projects} customerId="c1" />,
+    );
+    fireEvent.click(
+      screen.getByLabelText("Capturar pedido directo, sin cotización previa"),
+    );
+    const address = screen.getByLabelText("Dirección de entrega");
+    const obra = screen.getByRole("combobox", { name: "Obra" });
+    fireEvent.change(obra, { target: { value: "p1" } });
+    expect(address).toHaveValue("Av. Uno 100");
+    fireEvent.change(obra, { target: { value: "p2" } });
+    expect(address).toHaveValue("Calle Dos 22");
+    fireEvent.change(address, { target: { value: "Entrada lateral" } });
+    fireEvent.change(obra, { target: { value: "p1" } });
+    expect(address).toHaveValue("Entrada lateral");
+  });
+
+  it("fills the delivery address when the obra is preselected with the customer", async () => {
+    lookup.mockResolvedValue({
+      customers: [
+        {
+          id: "c1",
+          display_name: "Constructora Norte",
+          primary_phone_norm: null,
+        },
+      ],
+      projects: [
+        { id: "p1", customer_id: "c1", name: "Torre", address: "Av. Uno 100" },
+      ],
+      customerCount: 1,
+      projectCount: 1,
+    });
+    render(<QuoteForm customers={[]} projects={[]} />);
+    fireEvent.click(
+      screen.getByLabelText("Capturar pedido directo, sin cotización previa"),
+    );
+    const search = screen.getByLabelText(
+      "Buscar cliente por nombre o teléfono",
+    );
+    fireEvent.change(search, { target: { value: "Norte" } });
+    fireEvent.keyDown(search, { key: "Enter", code: "Enter" });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Dirección de entrega")).toHaveValue(
+        "Av. Uno 100",
+      ),
+    );
+  });
 });
