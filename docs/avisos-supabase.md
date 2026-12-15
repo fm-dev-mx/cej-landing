@@ -4,9 +4,11 @@ Lectura de `cej-landing-db` (Producción) del 2026-12-15, solo lectura. La corre
 
 ## Lo más importante: cualquiera podía registrarse como «owner»
 
+**Cerrado el 2026-12-15:** Paco (el dueño) apagó el registro público y Claude comprobó `disable_signup: true`. Seguían las mismas 3 cuentas y ningún perfil con rol distinto de `guest`. La migración quita la causa.
+
 No era un aviso de Supabase; salió al revisar las funciones. Tres cosas juntas abrían la puerta:
 
-1. El registro público está abierto (`disable_signup: false`), aunque el sitio no tiene página de registro.
+1. El registro público estaba abierto, aunque el sitio no tiene página de registro.
 2. La función vieja `handle_new_user()` copiaba a `profiles.role` el rol que manda quien se registra.
 3. Cuatro políticas viejas daban acceso según ese rol, sin mirar la empresa: leer todos los clientes, todos los pedidos y todos los perfiles, y crear pedidos (esto último ya lo frenaba la falta de permiso de escritura).
 
@@ -55,7 +57,7 @@ El JWT es el pase que recibe quien inicia sesión. La lista pública de llaves (
 
 ## Pasos de Paco (el dueño) en Producción
 
-1. **Cerrar el registro público.** En Supabase, proyecto `cej-landing-db`: Authentication > Sign In / Providers, apaga **Allow new users to sign up** y guarda. Protege desde ese momento, aun sin la migración. Las cuentas actuales siguen entrando y las nuevas se crean en Authentication > Users. Si algo falla, vuelve a encenderlo.
+1. ✅ **Cerrar el registro público** (hecho el 2026-12-15). Déjalo apagado al menos hasta aplicar la migración. Las cuentas nuevas se crean en Authentication > Users.
 2. **Copiar la migración**, ya unido el PR. No muestra nada; queda en el portapapeles.
 
    ```powershell
