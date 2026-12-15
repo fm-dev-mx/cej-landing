@@ -6,7 +6,7 @@ Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, si
 | -------------------------------------------- | ---------------------------------------------------- | ----------- |
 | Importar y deshacer, en una base local vacía | Ensayado dos veces (2026-12-14 y 2026-12-15): cuadra | Nadie       |
 | Respaldo de Producción (paso 1)              | Pendiente                                            | Paco        |
-| Restaurar ese respaldo (paso 1)              | Pendiente, nunca ensayado                            | Paco        |
+| Restaurar ese respaldo (paso 1)              | Pendiente; comandos ensayados en local el 2026-12-15 | Paco        |
 | Simulación contra Producción (paso 2)        | Pendiente                                            | Paco        |
 | Tres aprobaciones (paso 3)                   | Evidencia lista, sin firmar                          | Paco        |
 | Importación (paso 4)                         | Pendiente                                            | Paco        |
@@ -61,7 +61,7 @@ El plan gratuito de Supabase no guarda respaldos automáticos. Este archivo es l
 
 ### Probar que el respaldo se restaura
 
-**Estos comandos no se han ensayado.** El ensayo local cubrió la creación del respaldo, no la restauración. Restauran en una base desechable de esta computadora, nunca en Producción; necesitan Docker abierto.
+Estos comandos se ensayaron el 2026-12-15 con datos sintéticos: la base restaurada salió idéntica a la original. Falta correrlos con el respaldo real. Restauran en una base desechable de esta computadora, nunca en Producción; necesitan Docker abierto.
 
 ```powershell
 docker run -d --name cej-prueba-respaldo -e POSTGRES_PASSWORD=local -p 127.0.0.1:56432:5432 public.ecr.aws/supabase/postgres:17.6.1.158
