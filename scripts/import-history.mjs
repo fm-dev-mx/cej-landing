@@ -230,6 +230,8 @@ async function undoCommand(opts) {
   const [host, port, user, database] = ["PGHOST", "PGPORT", "PGUSER", "PGDATABASE"].map(env);
   if (!host || !user || !database || !opts.company)
     throw new Stop("Deshacer necesita PGHOST, PGUSER, PGDATABASE (y PGPORT) en el entorno, y --company=<uuid>.", 2);
+  // psql reads these as a whole connection string, which could name a host nobody checked.
+  if (/[=\s]|:\/\//.test(database)) throw new Stop("PGDATABASE debe ser solo el nombre de la base.", 2);
   const target = targetOf(host);
   // A dry run also takes locks on the real tables, so it asks for the same permission.
   await authorize(target, "DESHACER", opts);
