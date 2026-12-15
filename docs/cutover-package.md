@@ -12,6 +12,7 @@ Status of the package: the schema part (A) is overtaken by events, see section 0
 Read with the owner's approval through the Supabase connector, catalog only (migration list and table summary of project `cej-landing-db`); no rows or personal data were read. Row counts are the connector's summary and may be estimates.
 
 - **Schema:** all 11 migrations of `main` are recorded as applied, from `202611140001_recovered_core` to `202611240002_tolerant_import`. Section A (adaptation) no longer gates anything; it stays as the record of what was checked.
+- **Migration 12:** `202612120001_accent_insensitive_search` was applied on 2026-12-12, after this read. Paco (the owner) confirmed it in the Production migration list on 2026-12-14, so all 12 migrations of `main` are applied.
 - **Extra tables from the earlier develop schema** exist and are not created by `main`: `vendors`, `assets`, `employees`, `payment_methods`, `expense_categories`, `service_status_legacy_map`. They are kept; nothing in `main` writes them.
 - **RLS** is enabled on all 36 `public` tables.
 - **Data:** 1 company, 2 memberships, 2 profiles. Orders, customers, quotes, payments, import rows and leads show 0 rows, so the historical workbook has not been promoted to Production orders yet.
@@ -88,7 +89,7 @@ Each item is "GO" only with evidence attached by the person named. Any "NO-GO" b
 | 1   | Read-only inventory of the real target completed; A.3 table filled                                                                                                                                                                                                                                           | Inventory report (no personal data)           | Agent + owner access     | Done 2026-12-09 (section 0)                                                                                              |
 | 2   | Adapted additive migrations reviewed (A.2 rules), duplicates/orphans counts recorded                                                                                                                                                                                                                         | Reviewed diff + counts                        | Agent, reviewed by owner | Overtaken: all 11 applied as-is (section 0)                                                                              |
 | 3   | Rehearsal of the exact adapted steps on a separately authorized test target, with a restore rehearsal                                                                                                                                                                                                        | Captured diff, migration history, restore log | Agent + owner (target)   | GO for the import rehearsal only (owner, 2026-12-14, B6): local, not hosted; restoring a backup is still gated by item 4 |
-| 4   | Backup of the approved target taken and restoration verified; storage and retention chosen by the owner (no `.backups` access by agents)                                                                                                                                                                     | Owner confirmation                            | Owner                    | NO-GO                                                                                                                    |
+| 4   | Backup of the approved target taken and restoration verified; storage and retention chosen by the owner (no `.backups` access by agents)                                                                                                                                                                     | Owner confirmation                            | Owner                    | NO-GO until Paco (the owner) takes the backup and confirms it; commands in [`importacion-historica.md`](importacion-historica.md), step 1 |
 | 5   | Correct workbook inspected; reconciliation (section B) matches                                                                                                                                                                                                                                               | Aggregate counts and totals                   | Agent + owner            | GO (rehearsal only), 217 rows known pending (B2); the Production reconciliation is still to be done, after the import    |
 | 6   | Company profile, terms, validity, tariffs version and Samalayuca tax treatment reviewed; public hostname owner confirmed and bound only after checking existing requests                                                                                                                                     | Owner capture in Production                   | Owner                    | Data confirmed (T1422); capture pending at cutover (B3)                                                                  |
 | 7   | Memberships provisioned through the controlled server workflow; first owner bootstrapped by the approved admin procedure; second tenant, unknown user, viewer, operator, last-owner and browser/RPC denial checked                                                                                           | Test log                                      | Agent + owner            | Partial: 1 company and 2 memberships exist; denial checks not recorded                                                   |
@@ -96,7 +97,7 @@ Each item is "GO" only with evidence attached by the person named. Any "NO-GO" b
 | 9   | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration` green on the exact revision; baseline lint failures resolved or their handling agreed                                                                                                                                                    | CI + local log                                | Agent                    | Re-run at release time; main was lint-green at 45126b2 (#34)                                                             |
 | 10  | Independent review of the head, especially service-role boundaries, source ownership, immutable revision authorization and marketing exclusion                                                                                                                                                               | Review record                                 | Reviewer                 | Pending                                                                                                                  |
 | 11  | Marketing stays **disabled** through application cutover; Meta destination, eligible data and authorized test receipt are verified separately and are not a prerequisite for the disabled channel                                                                                                            | Config evidence                               | Owner                    | Disabled by default                                                                                                      |
-| 12  | Exact revision and migration/import manifest recorded, including the previously approved application revision (commit SHA and deployment ID) that recovery R1 redeploys, written down before the cutover starts; the three approvals (schema, import, application publication) granted separately in writing | Owner's three separate authorizations         | Owner                    | NO-GO                                                                                                                    |
+| 12  | Exact revision and migration/import manifest recorded, including the previously approved application revision (commit SHA and deployment ID) that recovery R1 redeploys, written down before the cutover starts; the three approvals (schema, import, application publication) granted separately in writing | Owner's three separate authorizations         | Owner                    | NO-GO until Paco (the owner) grants the three approvals; manifest written in section G |
 
 Not a go/no-go item: Meta test event while the channel is disabled.
 
@@ -131,5 +132,54 @@ The T00–T11 plan is dropped by owner decision of 2026-11-19. Order of preceden
 | B4  | Resolved for the import (owner, 2026-12-14). T1424 rehearsal of 2026-12-12 (local, 360 px, the owner as operator): search 15.6 s (target 15), known capture 43.7 s (target 90) but with a wrong order total, reschedule 33.7 s (target 30). The defects were handled in T1898; the times were not measured again and the keyboard pass was not done | Does not gate the import. Before operators use the panel: repeat the session with keyboard and measured times | C8                             |
 | B5  | Resolved: the four tasks T1425 waits on are done, T1424 included                                                                                                                                                                                                                                                                                    | —                                                                                                             | Whole package (final revision) |
 | B6  | Resolved (owner, 2026-12-14): the local rehearsal of T1421 is accepted as the import rehearsal (1,379 rows promoted, VAT matched to the cent, idempotent, rollback equal to the base). It did not exercise a hosted Supabase target                                                                                                                 | —                                                                                                             | C3                             |
+| B7  | Resolved 2026-12-14: nothing could run the import. The panel stages a workbook with only the basic columns (no sheet dates, cancelled, extras, VAT or grouping rules) and promotes one row per click, the rules rehearsed in T1421 were not saved in the repo, and there was no reconciliation report and no undo. `scripts/import-history.mjs` now does all four, rehearsed on a separate empty local database (section G) | — | Sections B and D, C5, C12 |
 
 The rescued branch `claude/T1421-import-rules` is superseded: `main` already carries its importer rules (included VAT, name match, migration `202611160001`) and later changes from T1545. The panel VAT breakdown was not lost either: it is in `main` since PR 23 (checked in T1841).
+
+## G. Import manifest (checklist item 12)
+
+Written 2026-12-14 for the import only. Nothing here was run against Production. The owner's steps, in Spanish, are in [`importacion-historica.md`](importacion-historica.md).
+
+| What | Value |
+| --- | --- |
+| Revision to run | `main` after the PR that adds `scripts/import-history.mjs`; Paco (the owner) writes the merge commit here when approving |
+| Application deployed when this was written (recovery R1) | commit `db498eb21bf49296b0da7e8135d9ef7132c761fd`, Vercel deployment `dpl_2H64J8auSuzMf9zTKDfXw8X66p27` (2026-12-14) |
+| Schema | 12 migrations, the last one `202612120001_accent_insensitive_search` |
+| Source file | `Registro CEJ Captura (1).xlsx`, 1,069,602 bytes, modified 2026-11-13; version chosen by Paco (the owner) on 2026-12-14 |
+| File SHA-256 | `f6505f0a65de87320740bba19732952a6a1444117ec6902b395211d4a05cd33d` |
+| Importer fingerprint (`import_rows.file_hash`) | `61d23f3833aff09fcb4fa105c35a744af368bca75e9d12c4b65ee776e669a7a2` |
+| Reviewed mapping | [`scripts/imports/registro-cej-captura-2026-11-13.json`](../scripts/imports/registro-cej-captura-2026-11-13.json) |
+
+Expected result. The tool stops before writing if the file does not give these numbers, and ends with an error if the database does not:
+
+| Count | Expected |
+| --- | --- |
+| Rows read and staged | 1,598 |
+| Promoted to orders | 1,456 (20 of them with a pending field) |
+| Kept in review | 142 |
+| Customers created on an empty database | 712 |
+| Orders in force | 1,341 · 21,328,939.51 MXN · 6,911.50 m³ · 1 without a total |
+| Cancelled services | 115 · 1,019,992.25 MXN · 455.00 m³ |
+
+### Rehearsal (2026-12-14, separate empty local Supabase, Postgres 17)
+
+| Check | Result |
+| --- | --- |
+| Import | The counts above; total, volume, date and reference equal on all 1,456 orders |
+| Repeat the import | Adds nothing; every `public` table has the same checksum |
+| Process killed after 591 orders | The second run promoted the other 865 and reconciled |
+| Undo | Removes 1,598 rows, 1,456 orders and 712 customers; every `public` table equals the one before the import, also when other customers and orders existed |
+| Undo after a change | Refused for: payment, edited total, raised version, status history, edited customer, new project, new order for an imported customer |
+| Other workbook, other host, agent terminal, no terminal | Refused before writing |
+| `pg_dump` with the documented options | Completed against the rehearsal database |
+| Restoring that dump | **Not rehearsed.** Item 4 stays NO-GO until the owner's own restore works |
+
+Difference from T1421 (1,379 promoted): no row was lost and 77 were gained, worth 402,719.50 MXN. 57 have a stored total of 0 (55 of them cancelled) that the former Excel reader took for an empty formula; 20 have only a pending field and are accepted since the tolerant import (T1545). The rehearsal database of T1421 was not touched.
+
+Known limits, for the owner to accept or change before approving:
+
+- **Cancelled services become ordinary orders.** `cej_promote_import` ignores the source status, so the 115 cancelled services enter as `draft` and `pending` like the rest; only `pricing_snapshot_json.original_values.source_status` says `cancelled`. T1421 did the same.
+- **130 of the 142 rows in review have no order date** in the workbook.
+- **Later orders are not included.** The live workbook already has 66 references after this file's, with its columns shifted; it needs its own mapping and rehearsal.
+
+Undo: `pnpm import:history undo` removes this import and nothing else in one transaction, and refuses if anything changed afterwards. After new operational writes, case R2 applies.
