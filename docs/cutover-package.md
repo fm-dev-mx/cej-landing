@@ -141,15 +141,15 @@ The rescued branch `claude/T1421-import-rules` is superseded: `main` already car
 
 Written 2026-12-14 for the import only. Nothing here was run against Production. The owner's steps, in Spanish, are in [`importacion-historica.md`](importacion-historica.md).
 
-| What                                                     | Value                                                                                                                   |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Revision to run                                          | commit `037cf596969331e3f806b2d66c937104bfc9cf22` (PR 61, merged 2026-12-15), pending Paco's (the owner's) approval     |
-| Application deployed when this was written (recovery R1) | commit `db498eb21bf49296b0da7e8135d9ef7132c761fd`, Vercel deployment `dpl_2H64J8auSuzMf9zTKDfXw8X66p27` (2026-12-14)    |
-| Schema                                                   | 12 migrations, the last one `202612120001_accent_insensitive_search`                                                    |
-| Source file                                              | `Registro CEJ Captura (1).xlsx`, 1,069,602 bytes, modified 2026-11-13; version chosen by Paco (the owner) on 2026-12-14 |
-| File SHA-256                                             | `f6505f0a65de87320740bba19732952a6a1444117ec6902b395211d4a05cd33d`                                                      |
-| Importer fingerprint (`import_rows.file_hash`)           | `61d23f3833aff09fcb4fa105c35a744af368bca75e9d12c4b65ee776e669a7a2`                                                      |
-| Reviewed mapping                                         | [`scripts/imports/registro-cej-captura-2026-11-13.json`](../scripts/imports/registro-cej-captura-2026-11-13.json)       |
+| What                                                     | Value                                                                                                                                                                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Revision to run                                          | commit `037cf596969331e3f806b2d66c937104bfc9cf22` (PR 61, merged 2026-12-15), pending Paco's (the owner's) approval. Its deployment ID is not recorded yet: the application approval waits for it, because recovery R1 redeploys it |
+| Application deployed when this was written (recovery R1) | commit `db498eb21bf49296b0da7e8135d9ef7132c761fd`, Vercel deployment `dpl_2H64J8auSuzMf9zTKDfXw8X66p27` (2026-12-14)                                                                                                                |
+| Schema                                                   | 12 migrations, the last one `202612120001_accent_insensitive_search`                                                                                                                                                                |
+| Source file                                              | `Registro CEJ Captura (1).xlsx`, 1,069,602 bytes, modified 2026-11-13; version chosen by Paco (the owner) on 2026-12-14                                                                                                             |
+| File SHA-256                                             | `f6505f0a65de87320740bba19732952a6a1444117ec6902b395211d4a05cd33d`                                                                                                                                                                  |
+| Importer fingerprint (`import_rows.file_hash`)           | `61d23f3833aff09fcb4fa105c35a744af368bca75e9d12c4b65ee776e669a7a2`                                                                                                                                                                  |
+| Reviewed mapping                                         | [`scripts/imports/registro-cej-captura-2026-11-13.json`](../scripts/imports/registro-cej-captura-2026-11-13.json)                                                                                                                   |
 
 Expected result. The tool stops before writing if the file does not give these numbers, and ends with an error if the database does not:
 

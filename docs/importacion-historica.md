@@ -11,6 +11,8 @@ Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, si
 | Tres aprobaciones (paso 3)                   | Evidencia lista, sin firmar                          | Paco        |
 | Importación (paso 4)                         | Pendiente                                            | Paco        |
 
+La conexión cifrada (SSL) del paso 1 tampoco se ha ensayado contra una base que la exija.
+
 Las contraseñas se escriben cuando el programa las pide, sin verse en pantalla. No las pegues dentro de un comando: quedarían en el historial.
 
 ## 1. Respaldo de `cej-landing-db`
@@ -121,11 +123,11 @@ Sale bien si dice `promovibles: 1456`, `orders 0, customers 0` y termina en `no 
 
 Son tres permisos separados. Paco contesta cada uno por escrito en la tarea T1920 con la frase de la tabla; un agente la copia a la sección G de `cutover-package.md`.
 
-| Aprobación                         | Evidencia                                                                                                                                                  | ¿Se puede dar ya?                                            | Frase                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
-| Esquema (la estructura de la base) | Las 12 migraciones de `main` figuran aplicadas en Producción, la última `202612120001` (leído el 2026-12-15)                                               | Sí, mientras no entre otra migración                         | «Apruebo el esquema de 12 migraciones»                  |
-| Publicación de la aplicación       | Commit `037cf59` (PR 61), unido y publicado por Paco. La importación no publica nada nuevo                                                                 | Sí                                                           | «Apruebo la aplicación en 037cf59»                      |
-| Importación                        | Ensayo del 2026-12-15: 1,598 filas leídas, 1,456 pedidos, 142 en revisión, 712 clientes, cero diferencias; repetir no duplica y deshacer la quita completa | No: faltan el respaldo restaurado y la simulación del paso 2 | «Apruebo importar f6505f0a con el respaldo del (fecha)» |
+| Aprobación                         | Evidencia                                                                                                                                                  | ¿Se puede dar ya?                                                                                                      | Frase                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Esquema (la estructura de la base) | Las 12 migraciones de `main` figuran aplicadas en Producción, la última `202612120001` (leído el 2026-12-15)                                               | Sí, mientras no entre otra migración                                                                                   | «Apruebo el esquema de 12 migraciones»                  |
+| Publicación de la aplicación       | Commit `037cf59` (PR 61) o uno posterior que solo cambie documentos. La importación no publica nada nuevo                                                  | No: falta anotar el commit y el ID del despliegue activo, que están en Vercel, **Deployments**, el marcado **Current** | «Apruebo la aplicación en (commit), despliegue (ID)»    |
+| Importación                        | Ensayo del 2026-12-15: 1,598 filas leídas, 1,456 pedidos, 142 en revisión, 712 clientes, cero diferencias; repetir no duplica y deshacer la quita completa | No: faltan el respaldo restaurado y la simulación del paso 2                                                           | «Apruebo importar f6505f0a con el respaldo del (fecha)» |
 
 Al aprobar la importación, Paco acepta también los límites de la sección G: los 115 servicios cancelados entran como pedidos en borrador, 142 filas quedan en revisión y los pedidos posteriores al archivo no se incluyen.
 
