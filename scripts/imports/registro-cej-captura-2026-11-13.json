@@ -1,0 +1,47 @@
+{
+  "sourceName": "Registro CEJ Captura (1).xlsx",
+  "sha256": "f6505f0a65de87320740bba19732952a6a1444117ec6902b395211d4a05cd33d",
+  "fingerprint": "61d23f3833aff09fcb4fa105c35a744af368bca75e9d12c4b65ee776e669a7a2",
+  "mapping": {
+    "headerRow": 5,
+    "reference": "B",
+    "customer": "D",
+    "phone": "E",
+    "volume": "H",
+    "total": "L",
+    "orderedAt": "C",
+    "address": "F",
+    "status": "R",
+    "lineKind": "J",
+    "sheets": ["Pedidos"],
+    "cachedFormulaColumns": ["D", "J", "L"],
+    "dateOnlyTimeZone": "America/Ciudad_Juarez",
+    "orderedAtRange": { "from": "2025-01-01", "to": "2026-11-14" },
+    "cancelledValues": ["Cancelado"],
+    "extraValues": ["Extra"],
+    "groupByReference": true,
+    "vatIncludedRate": 0.08
+  },
+  "headers": {
+    "Pedidos": {
+      "B": "Columna2",
+      "C": "Fecha de Pedido",
+      "D": "Cliente",
+      "E": "Telefono",
+      "F": "Domicilio de Entrega",
+      "H": "Cantidad",
+      "J": "Tirado / Bombeado",
+      "L": "Total IVA Incluido",
+      "R": "Estatus Servicio"
+    }
+  },
+  "expected": {
+    "read": 1598,
+    "promotable": 1456,
+    "pending": 20,
+    "blocked": 142,
+    "active": 1341,
+    "cancelled": 115,
+    "amountsDigest": "81e295cf386288ff681964c49f9d27f8c355eca6d873a13e252b2d98874c1ab9"
+  }
+}
