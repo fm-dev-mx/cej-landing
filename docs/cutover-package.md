@@ -175,7 +175,7 @@ This repository is public, so the amounts are not written here: the profile pins
 | Undo after a change                                     | Refused for: payment, edited total, raised version, status history, edited customer, new project, new order for an imported customer                    |
 | Other workbook, other host, agent terminal, no terminal | Refused before writing                                                                                                                                  |
 | `pg_dump` with the documented options                   | Completed against the rehearsal database                                                                                                                |
-| Restoring that dump                                     | **Not rehearsed.** Done on 2026-12-15, see the second rehearsal                                                                                         |
+| Restoring that dump                                     | Not done that day; done on 2026-12-15, see the second rehearsal                                                                                         |
 
 Second rehearsal, 2026-12-15, at `037cf59`, on another empty local Supabase (Postgres 17.11) since removed:
 
