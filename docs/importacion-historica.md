@@ -11,6 +11,8 @@ Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, si
 | Tres aprobaciones (paso 3)                   | Evidencia lista, sin firmar                          | Paco        |
 | Importación (paso 4)                         | Pendiente                                            | Paco        |
 
+**Antes del paso 1 debe estar aplicada en Producción la migración 13**, la que prepara la tarea T1787. Sin ella no respaldes ni importes.
+
 La conexión cifrada (SSL) del paso 1 tampoco se ha ensayado contra una base que la exija.
 
 Las contraseñas se escriben cuando el programa las pide, sin verse en pantalla. No las pegues dentro de un comando: quedarían en el historial.
@@ -125,7 +127,7 @@ Son tres permisos separados. Paco contesta cada uno por escrito en la tarea T192
 
 | Aprobación                         | Evidencia                                                                                                                                                  | ¿Se puede dar ya?                                                                                                      | Frase                                                   |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Esquema (la estructura de la base) | Las 12 migraciones de `main` figuran aplicadas en Producción, la última `202612120001` (leído el 2026-12-15)                                               | Sí, mientras no entre otra migración                                                                                   | «Apruebo el esquema de 12 migraciones»                  |
+| Esquema (la estructura de la base) | 12 migraciones aplicadas en Producción (leído el 2026-12-15). Falta la 13, de T1787                                                                        | No: primero se aplica la migración 13 y se repite en local el ensayo de importar y deshacer con ella                   | «Apruebo el esquema de 13 migraciones»                  |
 | Publicación de la aplicación       | Commit `037cf59` (PR 61) o uno posterior que solo cambie documentos. La importación no publica nada nuevo                                                  | No: falta anotar el commit y el ID del despliegue activo, que están en Vercel, **Deployments**, el marcado **Current** | «Apruebo la aplicación en (commit), despliegue (ID)»    |
 | Importación                        | Ensayo del 2026-12-15: 1,598 filas leídas, 1,456 pedidos, 142 en revisión, 712 clientes, cero diferencias; repetir no duplica y deshacer la quita completa | No: faltan el respaldo restaurado y la simulación del paso 2                                                           | «Apruebo importar f6505f0a con el respaldo del (fecha)» |
 
