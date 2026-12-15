@@ -31,7 +31,7 @@ El 2026-12-15 había 0 clientes y 0 pedidos, así que lo expuesto eran 2 perfile
 ### Cómo se midió
 
 - **Copia con los objetos viejos:** en una base local desechable, sin datos reales, se recrearon las 4 funciones, 4 políticas y 6 tablas que solo existen en Producción. Dio los mismos números que Supabase (7, 3, 4, 6 y 37) y, con la migración, los de «Después». Aplicarla dos veces no da error.
-- **Registro falsificado:** antes, el perfil quedó `owner` y leyó un cliente de otra empresa; después quedó `guest` y leyó 0. Una prueba de integración nueva cuida este caso.
+- **Registro falsificado:** antes, el perfil quedó `owner` y leyó un cliente de otra empresa; después quedó `guest` y leyó 0. El caso con la función vieja se comprobó a mano; la prueba de integración nueva solo cuida que una base limpia no dé rol ni datos a un registro falsificado.
 - **Base limpia, desde cero:** 13 migraciones, 17 de 17 pruebas de integración y 9 de 9 de navegador (panel, calculadora pública y acceso).
 - **Copia con los objetos viejos, mismas pruebas:** 9 de 9 de navegador y 16 de 17 de integración. La que falla espera el correo en la lista del equipo, y la función vieja (antes y después) pone el nombre.
 
@@ -39,13 +39,13 @@ El 2026-12-15 había 0 clientes y 0 pedidos, así que lo expuesto eran 2 perfile
 
 Una función `SECURITY DEFINER` corre con los permisos de su dueño, no con los de quien la llama.
 
-| Función                                                                           | Quién la usa                                     | Decisión                                                                                                   |
-| --------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `get_auth_role`                                                                   | Solo las 4 políticas viejas; nada en el código   | Se quitan las políticas y se cierra                                                                        |
-| `handle_new_user`                                                                 | Dos disparadores de `auth.users` al crear cuenta | Se cierra y todo perfil nuevo queda `guest`. Un disparador no necesita el permiso, así que sigue corriendo |
-| `log_order_status_history`                                                        | Un disparador de `orders`                        | Se cierra; el historial se sigue escribiendo                                                               |
-| `cej_role`                                                                        | Todas las políticas del panel                    | Sigue abierta a quien entró: solo contesta el rol de la propia persona                                     |
-| `cej_capture_web_request`, `cej_command`, `cej_promote_import` y las demás `cej_` | El servidor, con la llave de servicio            | Ya estaban cerradas; no cambian                                                                            |
+| Función                                                                           | Quién la usa                                                                            | Decisión                                                                                                   |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `get_auth_role`                                                                   | Solo las 4 políticas viejas; nada en el código ni en otra función o vista de Producción | Se quitan las políticas y se cierra                                                                        |
+| `handle_new_user`                                                                 | Dos disparadores de `auth.users` al crear cuenta                                        | Se cierra y todo perfil nuevo queda `guest`. Un disparador no necesita el permiso, así que sigue corriendo |
+| `log_order_status_history`                                                        | Un disparador de `orders`                                                               | Se cierra; el historial se sigue escribiendo                                                               |
+| `cej_role`                                                                        | Todas las políticas del panel                                                           | Sigue abierta a quien entró: solo contesta el rol de la propia persona                                     |
+| `cej_capture_web_request`, `cej_command`, `cej_promote_import` y las demás `cej_` | El servidor, con la llave de servicio                                                   | Ya estaban cerradas; no cambian                                                                            |
 
 Las solicitudes públicas del sitio pasan por el servidor (`cej_capture_web_request`, en `app/actions/submitLead.ts`). Por eso ninguna función necesita estar abierta a `anon`.
 
@@ -58,22 +58,15 @@ El JWT es el pase que recibe quien inicia sesión. La lista pública de llaves (
 ## Pasos de Paco (el dueño) en Producción
 
 1. ✅ **Cerrar el registro público** (hecho el 2026-12-15). Déjalo apagado al menos hasta aplicar la migración. Las cuentas nuevas se crean en Authentication > Users.
-2. **Copiar la migración**, ya unido el PR. No muestra nada; queda en el portapapeles.
+2. **Copiar la migración**, ya unido el PR. No muestra nada; el portapapeles queda con la migración y su registro en la lista de aplicadas, todo en una sola transacción.
 
    ```powershell
-   git -C D:/code/cej-landing fetch origin; git -C D:/code/cej-landing show origin/main:supabase/migrations/202612150001_security_advisories.sql | Set-Clipboard
+   git -C D:/code/cej-landing fetch origin; $sql = git -C D:/code/cej-landing show origin/main:supabase/migrations/202612150001_security_advisories.sql | Out-String; "begin;`n$sql`ninsert into supabase_migrations.schema_migrations (version, name) values ('202612150001', 'security_advisories');`ncommit;" | Set-Clipboard
    ```
 
-3. **Aplicarla.** En SQL Editor, pega y pulsa **Run**. Sale bien si dice `Success. No rows returned`. Si da error, no queda nada a medias: copia el mensaje y no sigas.
-4. **Anotarla como aplicada**, para que no se repita. En SQL Editor:
-
-   ```sql
-   insert into supabase_migrations.schema_migrations (version, name)
-   values ('202612150001', 'security_advisories');
-   ```
-
-5. **Comprobar.** En Advisors > Security pulsa **Refresh**: deben quedar los números de la columna «Después». Luego entra al panel y abre Pedidos y Clientes. `pnpm check:prod-schema` no ve esta migración, porque no crea objetos.
-6. **Contraseñas filtradas:** nada por ahora; pide el plan Pro. Si algún día se contrata, se enciende en la configuración de contraseñas de Authentication.
+3. **Aplicarla.** En SQL Editor, pega y pulsa **Run**. Sale bien si dice `Success. No rows returned`. Si da error, la transacción no guarda nada: copia el mensaje y no sigas.
+4. **Comprobar.** En Advisors > Security pulsa **Refresh**: deben quedar los números de la columna «Después». Luego entra al panel y abre Pedidos y Clientes. `pnpm check:prod-schema` no ve esta migración, porque no crea objetos.
+5. **Contraseñas filtradas:** nada por ahora; pide el plan Pro. Si algún día se contrata, se enciende en la configuración de contraseñas de Authentication.
 
 ## Cómo deshacer
 
