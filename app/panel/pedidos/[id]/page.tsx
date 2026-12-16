@@ -1,4 +1,8 @@
-import { orderStatusLabels } from "@/lib/schemas/internal/order-status";
+import {
+  historicalStatus,
+  orderStateText,
+  orderStatusLabels,
+} from "@/lib/schemas/internal/order-status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelSession } from "@/lib/commercial/queries";
@@ -98,7 +102,7 @@ export default async function OrderDetail({
       </Link>
       <div className={styles.topline}>
         <h1>{o.folio}</h1>
-        <span className={styles.tag}>{orderStatusLabels[status]}</span>
+        <span className={styles.tag}>{orderStateText(o)}</span>
       </div>
       {search.saved === "schedule" && (
         <p role="status">Entrega programada y guardada.</p>
@@ -359,7 +363,8 @@ export default async function OrderDetail({
           ))}
         </ul>
       </details>
-      {canEdit && open && (
+      {/* The database refuses to move a historical order: the workbook has no product. */}
+      {canEdit && open && historicalStatus(o) === null && (
         <details className={styles.fold}>
           <summary>Cancelar pedido</summary>
           <CommandForm

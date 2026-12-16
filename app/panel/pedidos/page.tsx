@@ -1,4 +1,4 @@
-import { orderStatusLabels } from "@/lib/schemas/internal/order-status";
+import { orderStateText } from "@/lib/schemas/internal/order-status";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { listOrders, panelSession } from "@/lib/commercial/queries";
@@ -105,7 +105,7 @@ export default async function OrdersPage({
               <span className={styles.row}>
                 <span className={styles.folio}>{o.folio}</span>
                 <span className={styles.tag}>
-                  {orderStatusLabels[o.order_status]}
+                  {orderStateText(o)}
                 </span>
               </span>
               <span className={styles.strong}>
