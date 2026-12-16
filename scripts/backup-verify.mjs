@@ -48,6 +48,14 @@ const FINGERPRINT = [
   `select format('select %L, count(*), coalesce(md5(string_agg(md5(t::text), '''' order by md5(t::text) collate "C")), ''-'') from %I.%I t;', schemaname || '.' || tablename, schemaname, tablename)`,
   `  from pg_tables where schemaname in (${inSchemas}) order by schemaname, tablename \\gexec`,
   catalog(
+    "columnas",
+    `select r.oid::regclass::text || ' ' || concat_ws(' ', quote_ident(a.attname), format_type(a.atttypid, a.atttypmod), a.attnotnull::text, 'identidad=' || a.attidentity::text, 'generada=' || a.attgenerated::text, pg_get_expr(v.adbin, v.adrelid)) as d from pg_attribute a join pg_class r on r.oid = a.attrelid join pg_namespace n on n.oid = r.relnamespace left join pg_attrdef v on v.adrelid = a.attrelid and v.adnum = a.attnum where a.attnum > 0 and not a.attisdropped and r.relkind in ('r','p') and n.nspname in (${inSchemas})`,
+  ),
+  catalog(
+    "listas de valores (enum)",
+    `select e.enumtypid::regtype::text || ' ' || row_number() over (partition by e.enumtypid order by e.enumsortorder) || ' ' || e.enumlabel as d from pg_enum e join pg_type t on t.oid = e.enumtypid join pg_namespace n on n.oid = t.typnamespace where n.nspname in (${inSchemas})`,
+  ),
+  catalog(
     "funciones",
     `select pg_get_functiondef(p.oid) as d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind in ('f','p') and n.nspname in (${inSchemas})`,
   ),
@@ -436,16 +444,17 @@ async function main() {
   let containerTried = false;
   let dumped = false;
   let stopping = false;
-  /** Removes only this run's container; -v also removes its volume, where the restored data lives. */
+  const leftover = `OJO: no se pudo borrar la base de prueba, que tiene datos personales. Corre: docker rm -f -v ${container}`;
+  /**
+   * Removes only this run's container; -v also removes its volume, where the restored data lives.
+   * False when the container is still there.
+   */
   const cleanUp = async () => {
-    if (!containerTried) return;
+    if (!containerTried) return true;
     containerTried = false;
     const { ok } = await run("docker", ["rm", "-f", "-v", container]);
-    say(
-      ok
-        ? "Base de prueba borrada."
-        : `OJO: no se pudo borrar la base de prueba, que tiene datos personales. Corre: docker rm -f -v ${container}`,
-    );
+    say(ok ? "Base de prueba borrada." : leftover);
+    return ok;
   };
   const killRunning = async () => {
     const closing = [...running].map(
@@ -542,7 +551,7 @@ async function main() {
       throw new Stop(
         `lo restaurado no es igual al origen.\n  ${problems.slice(0, 20).join("\n  ")}`,
       );
-    await cleanUp();
+    const cleaned = await cleanUp();
     renameSync(pending, final);
 
     const tables = [...before.keys()].filter((name) =>
@@ -568,6 +577,11 @@ async function main() {
     say(
       "\nSIRVE: el respaldo se restauró y todas las tablas salieron idénticas al origen.",
     );
+    if (!cleaned) {
+      // Repeated last, where it is read: the backup is good, but personal data is still running.
+      say(leftover);
+      process.exitCode = 3;
+    }
   } catch (error) {
     if (stopping) return new Promise(() => {}); // interrupt() finishes and exits
     await killRunning();

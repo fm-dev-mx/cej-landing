@@ -10,7 +10,7 @@ Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, si
 
 **La importación ya está hecha: no la repitas.** Los pasos 2 a 6 quedan como registro y para deshacerla. El paso 1 sirve para cualquier respaldo futuro.
 
-El comando del paso 1 (`pnpm backup:verify`) solo se ha ensayado con una base local sin datos de negocio. Falta probarlo con pedidos, con un respaldo dañado, con la contraseña escrita a mano y con una base que exija conexión cifrada (SSL).
+El comando del paso 1 (`pnpm backup:verify`) solo se ha ensayado con una base local sin datos de negocio, antes de agregarle la comparación de columnas. Falta probarlo con pedidos, con un respaldo dañado, con la contraseña escrita a mano y con una base que exija conexión cifrada (SSL).
 
 Las contraseñas se escriben cuando el programa las pide, sin verse en pantalla. No las pegues dentro de un comando: quedarían en el historial.
 
@@ -42,15 +42,15 @@ El plan gratuito de Supabase no guarda respaldos automáticos. Este archivo es l
 
    Pide la contraseña de la base, la que se fijó en Supabase. Este comando solo lee Producción. Hace el respaldo, lo restaura en una base desechable de esta computadora, compara las dos bases tabla por tabla y borra la desechable.
 
-3. Sale bien si la última línea empieza con **`SIRVE`**. Guarda el archivo y el `SHA-256` (la huella del archivo) que aparecen arriba, y revisa los conteos. Después de la importación del 2026-12-15 Producción tenía 36 tablas, 13 migraciones, 1 empresa, 2 miembros, 712 clientes y 1,456 pedidos; si ya hay trabajo nuevo, los números suben.
+3. Sale bien si al final aparece una línea que empieza con **`SIRVE`**. Guarda el archivo y el `SHA-256` (la huella del archivo) que aparecen arriba, y revisa los conteos. Después de la importación del 2026-12-15 Producción tenía 36 tablas, 13 migraciones, 1 empresa, 2 miembros, 712 clientes y 1,456 pedidos; si ya hay trabajo nuevo, los números suben.
 
    - Si aparece `OJO: faltan migraciones`, no importes: aplica primero las que nombra.
    - Si dice **`NO SIRVE`**, el punto 4 de la lista sigue en NO-GO: no importes. Un archivo que termina en `.sin-verificar.dump` no cuenta como respaldo.
-   - Si avisa que no pudo borrar la base de prueba, corre el comando que muestra: esa base tiene datos personales.
+   - Si después de `SIRVE` sale `OJO: no se pudo borrar la base de prueba`, el respaldo es bueno, pero corre el comando que muestra: esa base tiene datos personales.
 
 El archivo queda en `D:\respaldos-cej`; para usar otra carpeta, agrega `--out=<carpeta>`. No acepta una carpeta dentro de un repositorio de Git.
 
-La comparación no cubre los permisos (`GRANT`) ni la restauración en un proyecto de Supabase: eso se decide si algún día hay que volver atrás (sección D de [`cutover-package.md`](cutover-package.md)).
+La comparación no cubre los permisos (`GRANT`), el siguiente número de las secuencias, los comentarios, las vistas materializadas ni la restauración en un proyecto de Supabase: eso se decide si algún día hay que volver atrás (sección D de [`cutover-package.md`](cutover-package.md)).
 
 ## 2. Simulación contra Producción (solo lee)
 
