@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { hasBlockingIssue, type inspectWorkbook, type StagedRow } from "./import";
+import type { Target } from "./targetGuard";
+
+export { refusal, targetOf, type Target } from "./targetGuard";
 
 // Rules of the one-off historical import (scripts/import-history.mjs). Everything reported from
 // here is an aggregate: no names, phones, addresses or references ever reach the output.
@@ -66,27 +69,6 @@ export function hundredths(value: unknown): number | null {
 }
 export const decimal = (cents: number) => (cents / 100).toFixed(2);
 
-export type Target = { host: string; local: boolean };
-/** Only a loopback address counts as local; everything else needs the owner. */
-export function targetOf(host: string): Target {
-  const name = host.toLowerCase().replace(/^\[|\]$/g, "");
-  return { host: name, local: name === "127.0.0.1" || name === "localhost" || name === "::1" };
-}
-/** Why a write to `target` must not start, or undefined when it may (after the typed phrase, if remote). */
-export function refusal(
-  target: Target,
-  given: { productionHost?: string; interactive: boolean; agent: boolean },
-): string | undefined {
-  if (target.local)
-    return given.productionHost ? "--production-host no aplica a un destino local." : undefined;
-  if (given.agent)
-    return `El destino ${target.host} no es local y esta terminal es de un agente: solo el dueño lo ejecuta, en su propia PowerShell.`;
-  if (targetOf(given.productionHost ?? "").host !== target.host)
-    return `El destino ${target.host} no es local. Solo el dueño puede autorizarlo, con --production-host=${target.host}.`;
-  if (!given.interactive)
-    return "Un destino no local exige que el dueño escriba la confirmación en una terminal interactiva.";
-  return undefined;
-}
 export const confirmationPhrase = (verb: "IMPORTAR" | "DESHACER", target: Target) => `${verb} EN ${target.host}`;
 
 export type Inspection = Awaited<ReturnType<typeof inspectWorkbook>>;

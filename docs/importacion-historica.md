@@ -2,18 +2,15 @@
 
 Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, siempre la misma ventana y en este orden. Ningún agente corre estos pasos. Qué se importa y qué números deben salir: sección G de [`cutover-package.md`](cutover-package.md).
 
-| Paso                                         | Estado al 2026-12-15                                 | Quién sigue |
-| -------------------------------------------- | ---------------------------------------------------- | ----------- |
-| Importar y deshacer, en una base local vacía | Ensayado dos veces (2026-12-14 y 2026-12-15): cuadra | Nadie       |
-| Respaldo de Producción (paso 1)              | Pendiente                                            | Paco        |
-| Restaurar ese respaldo (paso 1)              | Pendiente; comandos ensayados en local el 2026-12-15 | Paco        |
-| Simulación contra Producción (paso 2)        | Pendiente                                            | Paco        |
-| Tres aprobaciones (paso 3)                   | Evidencia lista, sin firmar                          | Paco        |
-| Importación (paso 4)                         | Pendiente                                            | Paco        |
+| Paso                                                                         | Estado al 2026-12-15                                      | Quién sigue |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------- | ----------- |
+| Importar y deshacer, en una base local vacía                                 | Ensayado dos veces (2026-12-14 y 2026-12-15): cuadra      | Nadie       |
+| Migración 13, respaldo, restauración, simulación, aprobaciones e importación | Hecho por Paco; el respaldo se hizo y se restauró a mano  | Nadie       |
+| Respaldo nuevo, ya con los pedidos (paso 1)                                  | Pendiente; el del 2026-12-15 es anterior a la importación | Paco        |
 
-**Antes del paso 1 debe estar aplicada en Producción la migración 13**, la que prepara la tarea T1787. Sin ella no respaldes ni importes.
+**La importación ya está hecha: no la repitas.** Los pasos 2 a 6 quedan como registro y para deshacerla. El paso 1 sirve para cualquier respaldo futuro.
 
-La conexión cifrada (SSL) del paso 1 tampoco se ha ensayado contra una base que la exija.
+El comando del paso 1 (`pnpm backup:verify`) se ensayó el 2026-12-15 en bases locales con datos inventados: con 1,400 pedidos dijo `SIRVE`, y con un respaldo que no se podía restaurar dijo `NO SIRVE`. Falta probarlo con la contraseña escrita a mano y con una base que exija conexión cifrada (SSL).
 
 Las contraseñas se escriben cuando el programa las pide, sin verse en pantalla. No las pegues dentro de un comando: quedarían en el historial.
 
@@ -37,65 +34,23 @@ El plan gratuito de Supabase no guarda respaldos automáticos. Este archivo es l
 
    No te saltes `PGSSLMODE`: desde el 2026-12-15 Producción rechaza toda conexión sin cifrar (SSL). Si un comando falla con un mensaje de `SSL`, repite esa línea en esta misma ventana.
 
-2. Comprueba la versión del servidor. Sale bien si responde `17.6` (leído el 2026-12-15). Si responde 18 o más, no sigas: el `pg_dump` instalado es 17.11 y rechaza servidores más nuevos.
+2. Abre Docker Desktop. Después, desde la carpeta de `cej-landing`, en `main` al día y con `pnpm install` hecho, corre:
 
    ```powershell
-   psql -W -At -c "show server_version"
+   pnpm backup:verify --production-host=$env:PGHOST
    ```
 
-3. Crea la carpeta y el respaldo:
+   Pide la contraseña de la base, la que se fijó en Supabase. Este comando solo lee Producción. Hace el respaldo, lo restaura en una base desechable de esta computadora, compara las dos bases tabla por tabla y borra la desechable.
 
-   ```powershell
-   $carpeta = "D:\respaldos-cej"; New-Item -ItemType Directory -Force $carpeta | Out-Null; $respaldo = "$carpeta\cej-landing-db_$(Get-Date -Format yyyyMMdd-HHmm).dump"
-   ```
+3. Sale bien si al final aparece una línea que empieza con **`SIRVE`**. Guarda el archivo y el `SHA-256` (la huella del archivo) que aparecen arriba, y revisa los conteos. Después de la importación del 2026-12-15 Producción tenía 36 tablas, 13 migraciones, 1 empresa, 2 miembros, 712 clientes y 1,456 pedidos; si ya hay trabajo nuevo, los números suben.
 
-   ```powershell
-   pg_dump -W -Fc --no-owner --schema=public --schema=auth --schema=supabase_migrations -f $respaldo; "Salida: $LASTEXITCODE"
-   ```
+   - Si aparece `OJO: faltan migraciones`, no importes: aplica primero las que nombra.
+   - Si dice **`NO SIRVE`**, el punto 4 de la lista sigue en NO-GO: no importes. Un archivo que termina en `.sin-verificar.dump` no cuenta como respaldo.
+   - Si después de `SIRVE` sale `OJO: no se pudo borrar la base de prueba`, el respaldo es bueno, pero corre el comando que muestra: esa base tiene datos personales.
 
-   Sale bien si dice `Salida: 0`. Si dice otra cosa, borra ese archivo y no sigas.
+El archivo queda en `D:\respaldos-cej`; para usar otra carpeta, agrega `--out=<carpeta>`. No acepta una carpeta dentro de un repositorio de Git.
 
-4. Comprueba que el archivo se puede leer y anota su huella:
-
-   ```powershell
-   (pg_restore --list $respaldo | Select-String "TABLE DATA public").Count; (Get-FileHash $respaldo).Hash
-   ```
-
-   El primer número debe ser 36, las tablas que tenía Producción el 2026-12-15. Si entre tanto se aplicó una migración nueva, puede cambiar: compáralo con las tablas que muestre Supabase ese día.
-
-### Probar que el respaldo se restaura
-
-Estos comandos se ensayaron el 2026-12-15 con datos sintéticos: la base restaurada salió idéntica a la original. Falta correrlos con el respaldo real. Restauran en una base desechable de esta computadora, nunca en Producción; necesitan Docker abierto.
-
-```powershell
-docker run -d --name cej-prueba-respaldo -e POSTGRES_PASSWORD=local -p 127.0.0.1:56432:5432 public.ecr.aws/supabase/postgres:17.6.1.158
-```
-
-Espera un minuto. Después crea la base vacía (la contraseña es `local`):
-
-```powershell
-psql -W "host=127.0.0.1 port=56432 user=supabase_admin dbname=postgres sslmode=disable" -c "create database restaurada template template0"
-```
-
-```powershell
-psql -W "host=127.0.0.1 port=56432 user=supabase_admin dbname=restaurada sslmode=disable" -c 'create schema extensions; create extension "uuid-ossp" schema extensions; create extension pgcrypto schema extensions; create extension unaccent schema extensions; drop schema public'
-```
-
-```powershell
-pg_restore -W --no-owner --no-privileges --exit-on-error --single-transaction -d "host=127.0.0.1 port=56432 user=supabase_admin dbname=restaurada sslmode=disable" $respaldo; "Salida: $LASTEXITCODE"
-```
-
-Sale bien con `Salida: 0`. Comprueba además que los datos llegaron:
-
-```powershell
-psql -W -At "host=127.0.0.1 port=56432 user=supabase_admin dbname=restaurada sslmode=disable" -c "select (select count(*) from pg_tables where schemaname='public'), (select count(*) from companies), (select count(*) from company_memberships), (select count(*) from orders)"
-```
-
-Sale bien con `36|1|2|0`: tablas, empresas, miembros y pedidos de Producción al 2026-12-15. Si algo falla o no coincide, el punto 4 de la lista sigue en NO-GO: no importes. Al terminar, borra la base de prueba:
-
-```powershell
-docker rm -f -v cej-prueba-respaldo
-```
+La comparación no cubre los permisos (`GRANT`), el siguiente número de las secuencias, los comentarios, las vistas materializadas ni la restauración en un proyecto de Supabase: eso se decide si algún día hay que volver atrás (sección D de [`cutover-package.md`](cutover-package.md)).
 
 ## 2. Simulación contra Producción (solo lee)
 

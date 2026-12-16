@@ -18,6 +18,7 @@
     "test:integration": "node scripts/local-run.mjs integration",
     "test:browser": "node scripts/local-run.mjs browser",
     "check:prod-schema": "node scripts/check-production-schema.mjs",
+    "backup:verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backup-verify.mjs",
     "import:history": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-history.mjs"
   },
   "dependencies": {
