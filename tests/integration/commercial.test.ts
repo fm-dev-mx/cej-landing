@@ -10,6 +10,9 @@ import { prepareBusinessEvent } from "@/lib/commercial/marketing";
 // Only the Next request-cookie boundary is substituted. Auth, RLS, RPCs and storage are real.
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) =>
@@ -26,7 +29,19 @@ import { submitLead } from "@/app/actions/submitLead";
 import { env } from "@/config/env";
 import { listOrders, loadChoices, loadTeam } from "@/lib/commercial/queries";
 import Customers from "@/app/panel/clientes/page";
-import { logout } from "@/app/panel/actions";
+import {
+  logout,
+  lookupQuoteChoices,
+  previewQuote as previewQuoteAction,
+  submitCommand,
+  switchCompany,
+} from "@/app/panel/actions";
+import {
+  promoteImport,
+  stageWorkbook,
+} from "@/app/panel/configuracion/importaciones/actions";
+import { GET as exportQuoteRoute } from "@/app/panel/cotizaciones/[id]/exportar/[revision]/route";
+import { buildXlsx } from "@/tests/helpers/xlsx";
 
 const A = "ce000000-0000-4000-8000-000000000001",
   B = "ce000000-0000-4000-8000-000000000002";
@@ -1172,4 +1187,169 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
     await dispatchTestOutbox(admin, A, config, accept);
     expect(accept).toHaveBeenCalledTimes(1);
   });
+  it("executes panel actions, import actions and quote export route end-to-end with permission checks", async () => {
+    await login("unassigned");
+    const deniedPreview = await previewQuoteAction({
+      volume: 10,
+      strength: "200",
+      type: "pumped",
+    });
+    expect(deniedPreview.ok).toBe(false);
+    await expect(lookupQuoteChoices({})).rejects.toThrow("permission_denied");
+
+    await login("viewer-a");
+    const deniedSubmit = await submitCommand({
+      kind: "customer",
+      name: "Viewer Blocked",
+      phone: "",
+    });
+    expect(deniedSubmit.ok).toBe(false);
+    expect(deniedSubmit.message).toBe("Tu rol no permite esta acción.");
+
+    await login();
+    const okPreview = await previewQuoteAction({
+      volume: 10,
+      strength: "200",
+      type: "pumped",
+    });
+    expect(okPreview.ok).toBe(true);
+    expect(okPreview.total).toBeGreaterThan(0);
+
+    const token = crypto.randomUUID().slice(0, 8);
+    const createdCustomer = await submitCommand({
+      kind: "customer",
+      name: `Accion Cliente ${token}`,
+      phone: "",
+    });
+    expect(createdCustomer.ok).toBe(true);
+    expect(createdCustomer.id).toBeTruthy();
+
+    const choices = await lookupQuoteChoices({
+      customerTerm: `Accion Cliente ${token}`,
+    });
+    expect(choices.customers.some((c) => c.id === createdCustomer.id)).toBe(true);
+
+    const deniedSwitch = new FormData();
+    deniedSwitch.set("company_id", B);
+    await expect(switchCompany(deniedSwitch)).rejects.toThrow(
+      "permission_denied",
+    );
+    const allowedSwitch = new FormData();
+    allowedSwitch.set("company_id", A);
+    await expect(switchCompany(allowedSwitch)).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(jar.get("cej-company")).toBe(A);
+
+    const ref = `ACT-${token}`;
+    const xlsxBytes = buildXlsx([
+      {
+        name: "Historial",
+        rows: [
+          ["Referencia", "Cliente", "Volumen", "Fecha"],
+          // Promotion requires a date; ISO with offset keeps it unambiguous.
+          [ref, `Cliente Import ${token}`, 8, "2026-01-15T10:00:00-07:00"],
+        ],
+      },
+    ]);
+    const copy = new Uint8Array(xlsxBytes.byteLength);
+    copy.set(xlsxBytes);
+    const makeImportForm = () => {
+      const form = new FormData();
+      form.set(
+        "file",
+        new File([copy], `import-${token}.xlsx`, {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+      form.set("headerRow", "1");
+      form.set("reference", "A");
+      form.set("customer", "B");
+      form.set("volume", "C");
+      form.set("orderedAt", "D");
+      return form;
+    };
+
+    await login("operator-a");
+    await expect(stageWorkbook(makeImportForm())).rejects.toThrow(
+      "permission_denied",
+    );
+    await login();
+    const staged = await stageWorkbook(makeImportForm());
+    expect(staged.ok).toBe(true);
+
+    const stagedRows = await admin
+      .from("import_rows")
+      .select("id,row_hash")
+      .eq("company_id", A)
+      .contains("mapped", { reference: ref });
+    expect(stagedRows.data).toHaveLength(1);
+    const stagedRow = stagedRows.data![0];
+
+    await login("operator-a");
+    await expect(
+      promoteImport(stagedRow.id, stagedRow.row_hash),
+    ).rejects.toThrow("permission_denied");
+    const ordersBefore = await admin
+      .from("orders")
+      .select("id")
+      .eq("company_id", A)
+      .eq("legacy_folio_raw", ref);
+    expect(ordersBefore.data).toEqual([]);
+
+    await login();
+    const promoted = await promoteImport(stagedRow.id, stagedRow.row_hash);
+    expect(promoted.ok).toBe(true);
+
+    const createdQuote = await submitCommand({
+      kind: "quote",
+      input,
+    });
+    expect(createdQuote.ok).toBe(true);
+
+    await login("unassigned");
+    await expect(
+      exportQuoteRoute(
+        new Request(
+          `http://127.0.0.1:3100/panel/cotizaciones/${createdQuote.id}/exportar/${createdQuote.revision_id}`,
+        ),
+        {
+          params: Promise.resolve({
+            id: createdQuote.id!,
+            revision: createdQuote.revision_id!,
+          }),
+        },
+      ),
+    ).rejects.toThrow(/NEXT_REDIRECT/);
+
+    await login();
+    await expect(
+      exportQuoteRoute(
+        new Request(
+          `http://127.0.0.1:3100/panel/cotizaciones/${createdQuote.id}/exportar/00000000-0000-4000-8000-000000000000`,
+        ),
+        {
+          params: Promise.resolve({
+            id: createdQuote.id!,
+            revision: "00000000-0000-4000-8000-000000000000",
+          }),
+        },
+      ),
+    ).rejects.toThrow("not_found");
+
+    const exportedPdf = await exportQuoteRoute(
+      new Request(
+        `http://127.0.0.1:3100/panel/cotizaciones/${createdQuote.id}/exportar/${createdQuote.revision_id}`,
+      ),
+      {
+        params: Promise.resolve({
+          id: createdQuote.id!,
+          revision: createdQuote.revision_id!,
+        }),
+      },
+    );
+    expect(exportedPdf.status).toBe(200);
+    expect(exportedPdf.headers.get("Content-Type")).toBe("application/pdf");
+    expect(
+      Buffer.from(await exportedPdf.arrayBuffer()).subarray(0, 4).toString(),
+    ).toBe("%PDF");
+  }, 30000);
 });
