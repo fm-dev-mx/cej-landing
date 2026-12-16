@@ -536,6 +536,41 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       }),
     ).rejects.toThrow("last_owner");
   });
+  // T1787: the role a person sends when signing up must never become theirs.
+  it("gives a public sign-up with a forged owner role nothing", async () => {
+    const visitor = createClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const email = `forged-${crypto.randomUUID()}@cej.invalid`;
+    const password = process.env.CEJ_TEST_PASSWORD!;
+    const signed = await visitor.auth.signUp({
+      email,
+      password,
+      options: { data: { role: "owner", full_name: "Forged" } },
+    });
+    expect(signed.error).toBeNull();
+    const id = signed.data.user!.id;
+    const profile = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", id)
+      .single();
+    expect(profile.data?.role).toBe("guest");
+    await admin.auth.admin.updateUserById(id, { email_confirm: true });
+    expect(
+      (await visitor.auth.signInWithPassword({ email, password })).error,
+    ).toBeNull();
+    const own = await visitor.from("profiles").select("id");
+    expect(own.data).toEqual([{ id }]);
+    for (const table of ["customers", "orders", "leads"] as const) {
+      const read = await visitor.from(table).select("id").limit(1);
+      expect(read.error).toBeNull();
+      expect(read.data).toEqual([]);
+    }
+    await admin.auth.admin.deleteUser(id);
+  });
   it("stages and promotes historical values idempotently without pricing or marketing reconstruction", async () => {
     const reference = `SYN-${crypto.randomUUID()}`;
     const hash = crypto.randomUUID();

@@ -56,6 +56,7 @@ describe("planProbes over the real migrations", () => {
     expect(plans.filter((p) => p.probes.length === 0).map((p) => p.version)).toEqual([
       "202611190001",
       "202611190002",
+      "202612150001",
     ]);
   });
 });
