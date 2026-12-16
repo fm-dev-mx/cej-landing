@@ -2,18 +2,15 @@
 
 Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, siempre la misma ventana y en este orden. Ningún agente corre estos pasos. Qué se importa y qué números deben salir: sección G de [`cutover-package.md`](cutover-package.md).
 
-| Paso                                         | Estado al 2026-12-15                                 | Quién sigue |
-| -------------------------------------------- | ---------------------------------------------------- | ----------- |
-| Importar y deshacer, en una base local vacía | Ensayado dos veces (2026-12-14 y 2026-12-15): cuadra | Nadie       |
-| Respaldo de Producción (paso 1)              | Pendiente                                            | Paco        |
-| Restaurar ese respaldo (paso 1)              | Pendiente; el mismo comando lo hace y lo compara     | Paco        |
-| Simulación contra Producción (paso 2)        | Pendiente                                            | Paco        |
-| Tres aprobaciones (paso 3)                   | Evidencia lista, sin firmar                          | Paco        |
-| Importación (paso 4)                         | Pendiente                                            | Paco        |
+| Paso                                                                         | Estado al 2026-12-15                                      | Quién sigue |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------- | ----------- |
+| Importar y deshacer, en una base local vacía                                 | Ensayado dos veces (2026-12-14 y 2026-12-15): cuadra      | Nadie       |
+| Migración 13, respaldo, restauración, simulación, aprobaciones e importación | Hecho por Paco; el respaldo se hizo y se restauró a mano  | Nadie       |
+| Respaldo nuevo, ya con los pedidos (paso 1)                                  | Pendiente; el del 2026-12-15 es anterior a la importación | Paco        |
 
-**Antes del paso 1 debe estar aplicada en Producción la migración 13**, la que prepara la tarea T1787. Sin ella no respaldes ni importes.
+**La importación ya está hecha: no la repitas.** Los pasos 2 a 6 quedan como registro y para deshacerla. El paso 1 sirve para cualquier respaldo futuro.
 
-La conexión cifrada (SSL) del paso 1 tampoco se ha ensayado contra una base que la exija.
+El comando del paso 1 (`pnpm backup:verify`) solo se ha ensayado con una base local sin datos de negocio. Falta probarlo con pedidos, con un respaldo dañado, con la contraseña escrita a mano y con una base que exija conexión cifrada (SSL).
 
 Las contraseñas se escriben cuando el programa las pide, sin verse en pantalla. No las pegues dentro de un comando: quedarían en el historial.
 
@@ -45,7 +42,7 @@ El plan gratuito de Supabase no guarda respaldos automáticos. Este archivo es l
 
    Pide la contraseña de la base, la que se fijó en Supabase. Este comando solo lee Producción. Hace el respaldo, lo restaura en una base desechable de esta computadora, compara las dos bases tabla por tabla y borra la desechable.
 
-3. Sale bien si la última línea empieza con **`SIRVE`**. Guarda el archivo y el `SHA-256` (la huella del archivo) que aparecen arriba, y revisa los conteos. Al 2026-12-15 Producción tenía 36 tablas, 1 empresa, 2 miembros y 0 pedidos; con la migración 13 deben salir 13 migraciones.
+3. Sale bien si la última línea empieza con **`SIRVE`**. Guarda el archivo y el `SHA-256` (la huella del archivo) que aparecen arriba, y revisa los conteos. Después de la importación del 2026-12-15 Producción tenía 36 tablas, 13 migraciones, 1 empresa, 2 miembros, 712 clientes y 1,456 pedidos; si ya hay trabajo nuevo, los números suben.
 
    - Si aparece `OJO: faltan migraciones`, no importes: aplica primero las que nombra.
    - Si dice **`NO SIRVE`**, el punto 4 de la lista sigue en NO-GO: no importes. Un archivo que termina en `.sin-verificar.dump` no cuenta como respaldo.
