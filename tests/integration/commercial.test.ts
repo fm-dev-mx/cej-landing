@@ -939,6 +939,44 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
     expect((await listOrders({ q: folio })).total).toBe(0);
     await login();
   });
+  it("filters imported drafts by their workbook status and others by their own", async () => {
+    await login();
+    const tag = `HS-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const make = async (
+      n: number,
+      source_status: string | null,
+      source: string | null = "synthetic.xlsx",
+    ) => {
+      const { id } = await executeCommand({
+        kind: "order",
+        customer_id: customer,
+        input,
+        address: "Synthetic historical status",
+      });
+      const { error } = await admin
+        .from("orders")
+        .update({
+          folio: `${tag}-${n}`,
+          import_source: source,
+          pricing_snapshot_json: { original_values: { source_status } },
+        })
+        .eq("id", id);
+      expect(error).toBeNull();
+      return id;
+    };
+    const finished = await make(1, "Finalizado");
+    const cancelled = await make(2, "cancelled");
+    const deposit = await make(3, "Pendiente de Anticipo");
+    const blank = await make(4, null);
+    const captured = await make(5, "Finalizado", null);
+    const ids = async (status: string) =>
+      (await listOrders({ q: tag, status })).orders.map((o) => o.id).sort();
+    expect(await ids("completed")).toEqual([finished]);
+    expect(await ids("cancelled")).toEqual([cancelled]);
+    expect(await ids("draft")).toEqual([deposit, blank, captured].sort());
+    expect((await listOrders({ q: tag })).total).toBe(5);
+  });
+
   it("does not let PostgREST punctuation alter customer or project filter structure", async () => {
     await login();
     const token = crypto.randomUUID();
