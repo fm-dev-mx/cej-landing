@@ -10,7 +10,7 @@ Cada paso lo corre **Paco (el dueño)** en su propia ventana de PowerShell 7, si
 
 **La importación ya está hecha: no la repitas.** Los pasos 2 a 6 quedan como registro y para deshacerla. El paso 1 sirve para cualquier respaldo futuro.
 
-El comando del paso 1 (`pnpm backup:verify`) solo se ha ensayado con una base local sin datos de negocio, antes de agregarle la comparación de columnas. Falta probarlo con pedidos, con un respaldo dañado, con la contraseña escrita a mano y con una base que exija conexión cifrada (SSL).
+El comando del paso 1 (`pnpm backup:verify`) se ensayó el 2026-12-15 en bases locales con datos inventados: con 1,400 pedidos dijo `SIRVE`, y con un respaldo que no se podía restaurar dijo `NO SIRVE`. Falta probarlo con la contraseña escrita a mano y con una base que exija conexión cifrada (SSL).
 
 Las contraseñas se escriben cuando el programa las pide, sin verse en pantalla. No las pegues dentro de un comando: quedarían en el historial.
 

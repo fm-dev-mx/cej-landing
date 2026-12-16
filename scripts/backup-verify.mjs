@@ -7,7 +7,8 @@
 // Reads PGHOST, PGPORT, PGUSER and PGDATABASE from the real environment, never a .env file, and asks
 // for the password without showing it (PGPASSWORD is used when set). Needs Docker and pg_dump 17+.
 // The output has counts only: no names, phones or row contents.
-// Exit codes: 0 the backup works, 1 refused or it does not, 2 bad usage or a missing tool.
+// Exit codes: 0 the backup works, 1 refused or it does not, 2 bad usage or a missing tool,
+// 3 the backup works but the disposable database, with personal data, could not be removed.
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import {
