@@ -257,6 +257,13 @@ describe("panel server actions", () => {
         display_name: "Constructora Norte",
         primary_phone_norm: "526561234567",
       },
+      // Company B rows match the same searches: only the company_id filters hide them.
+      {
+        id: "66666666-6666-4666-8666-666666666666",
+        company_id: COMPANY_B,
+        display_name: "Constructora Norte B",
+        primary_phone_norm: "526561234568",
+      },
     ];
     mocks.state.projects = [
       {
@@ -265,6 +272,13 @@ describe("panel server actions", () => {
         customer_id: CUSTOMER_ID,
         name: "Bodega Norte",
         address: "Av. Industrial 100",
+      },
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        company_id: COMPANY_B,
+        customer_id: CUSTOMER_ID,
+        name: "Bodega Norte B",
+        address: "Av. Industrial 200",
       },
     ];
     mocks.state.orders = [
@@ -280,6 +294,14 @@ describe("panel server actions", () => {
         id: CONFLICT_ORDER_ID,
         company_id: COMPANY_A,
         folio: "P-0002",
+        order_status: "scheduled",
+        scheduled_window_start: "2026-12-20T10:00:00-07:00",
+        scheduled_window_end: "2026-12-20T12:00:00-07:00",
+      },
+      {
+        id: "88888888-8888-4888-8888-888888888888",
+        company_id: COMPANY_B,
+        folio: "P-B-0001",
         order_status: "scheduled",
         scheduled_window_start: "2026-12-20T10:00:00-07:00",
         scheduled_window_end: "2026-12-20T12:00:00-07:00",
@@ -341,6 +363,13 @@ describe("panel server actions", () => {
   describe("lookupQuoteChoices", () => {
     it("throws permission_denied for users without an active membership", async () => {
       setRole(null);
+      await expect(lookupQuoteChoices({})).rejects.toThrow("permission_denied");
+    });
+
+    it("throws permission_denied when the only membership is inactive", async () => {
+      mocks.state.memberships = [
+        { company_id: COMPANY_A, user_id: USER_ID, role: "owner", active: false },
+      ];
       await expect(lookupQuoteChoices({})).rejects.toThrow("permission_denied");
     });
 
@@ -484,6 +513,20 @@ describe("panel server actions", () => {
     });
 
     it("throws permission_denied when the user is not an active member of the target company", async () => {
+      const form = new FormData();
+      form.set("company_id", COMPANY_B);
+      await expect(switchCompany(form)).rejects.toThrow("permission_denied");
+      expect(mocks.jar.has("cej-company")).toBe(false);
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("throws permission_denied when the target membership is inactive", async () => {
+      mocks.state.memberships.push({
+        company_id: COMPANY_B,
+        user_id: USER_ID,
+        role: "owner",
+        active: false,
+      });
       const form = new FormData();
       form.set("company_id", COMPANY_B);
       await expect(switchCompany(form)).rejects.toThrow("permission_denied");

@@ -1206,8 +1206,9 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       {
         name: "Historial",
         rows: [
-          ["Referencia", "Cliente", "Volumen"],
-          [ref, `Cliente Import ${token}`, 8],
+          ["Referencia", "Cliente", "Volumen", "Fecha"],
+          // Promotion requires a date; ISO with offset keeps it unambiguous.
+          [ref, `Cliente Import ${token}`, 8, "2026-01-15T10:00:00-07:00"],
         ],
       },
     ]);
@@ -1225,6 +1226,7 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       form.set("reference", "A");
       form.set("customer", "B");
       form.set("volume", "C");
+      form.set("orderedAt", "D");
       return form;
     };
 
@@ -1261,7 +1263,6 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
 
     const createdQuote = await submitCommand({
       kind: "quote",
-      customer_id: createdCustomer.id,
       input,
     });
     expect(createdQuote.ok).toBe(true);

@@ -4,6 +4,9 @@ import { createSnapshot } from "@/lib/commercial/quote";
 import { quoteInputSchema, type Company } from "@/lib/commercial/schemas";
 
 const COMPANY_A = "ce000000-0000-4000-8000-000000000001";
+const COMPANY_B = "ce000000-0000-4000-8000-000000000002";
+const B_QUOTE_ID = "55555555-5555-4555-8555-555555555555";
+const B_REVISION_ID = "66666666-6666-4666-8666-666666666666";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const QUOTE_ID = "77777777-7777-4777-8777-777777777777";
 const REVISION_ID = "88888888-8888-4888-8888-888888888888";
@@ -152,6 +155,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
+import { loadQuoteDocument } from "@/lib/commercial/queries";
 import { GET } from "./route";
 
 describe("quote export route GET /panel/cotizaciones/[id]/exportar/[revision]", () => {
@@ -188,6 +192,46 @@ describe("quote export route GET /panel/cotizaciones/[id]/exportar/[revision]", 
       },
     ];
     mocks.state.approvals = [];
+    // Company B twins reuse company A's ids (synthetic on purpose), so dropping any
+    // company_id filter in the loader changes what it reads.
+    mocks.state.quotes.unshift({
+      ...mocks.state.quotes[0],
+      company_id: COMPANY_B,
+      folio: "COT-B-0001",
+    });
+    mocks.state.revisions.unshift({
+      ...mocks.state.revisions[0],
+      company_id: COMPANY_B,
+    });
+    mocks.state.approvals = [{ revision_id: REVISION_ID, company_id: COMPANY_B }];
+  });
+
+  it("ignores another company's approval of the same revision", async () => {
+    const doc = await loadQuoteDocument(QUOTE_ID, REVISION_ID);
+    expect(doc.folio).toBe("COT-A-0001");
+    expect(doc.approved).toBe(false);
+  });
+
+  it("rejects with not_found for a quote of another company", async () => {
+    mocks.state.quotes.push({
+      ...mocks.state.quotes[0],
+      id: B_QUOTE_ID,
+    });
+    mocks.state.revisions.push({
+      ...mocks.state.revisions[0],
+      id: B_REVISION_ID,
+      quote_id: B_QUOTE_ID,
+    });
+    await expect(
+      GET(
+        new Request(
+          `https://example.test/panel/cotizaciones/${B_QUOTE_ID}/exportar/${B_REVISION_ID}`,
+        ),
+        {
+          params: Promise.resolve({ id: B_QUOTE_ID, revision: B_REVISION_ID }),
+        },
+      ),
+    ).rejects.toThrow("not_found");
   });
 
   it("redirects unauthenticated requests to /login", async () => {
