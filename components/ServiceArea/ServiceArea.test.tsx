@@ -19,7 +19,7 @@ describe('ServiceArea Component', () => {
     expect(screen.getByText('Ubicación y Cobertura')).toBeInTheDocument();
     expect(screen.getByText('Oficinas · atención a clientes')).toBeInTheDocument();
     expect(screen.getByText('Planta · no recibe clientes')).toBeInTheDocument();
-    expect(screen.getByText(/Plaza Micaela, Gómez Morín 9321, local 6/i)).toBeInTheDocument();
+    expect(screen.getByText(/Plaza Micaela, Gómez Morín 9321, local #6/i)).toBeInTheDocument();
 
     // Check address contains Turbosina 9410 and entrada por calle Aeronáutica
     expect(screen.getByText(/Turbosina 9410/i)).toBeInTheDocument();
