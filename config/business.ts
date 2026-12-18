@@ -30,7 +30,7 @@ export const BUSINESS_INFO = {
     legalName: 'ATICO DE CHIHUAHUA S DE RL DE CV',
     email: 'contacto@concretodejuarez.com',
     address: {
-        street: 'Plaza Micaela, Gómez Morín 9321, local 6',
+        street: 'Plaza Micaela, Gómez Morín 9321, local #6',
         city: 'Ciudad Juárez',
         region: 'CHIH',
         country: 'MX'

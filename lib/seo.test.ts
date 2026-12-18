@@ -13,7 +13,7 @@ describe('generateLocalBusinessSchema', () => {
 
         expect(schema.address).toEqual({
             '@type': 'PostalAddress',
-            streetAddress: 'Plaza Micaela, Gómez Morín 9321, local 6',
+            streetAddress: 'Plaza Micaela, Gómez Morín 9321, local #6',
             addressLocality: 'Ciudad Juárez',
             addressRegion: 'CHIH',
             addressCountry: 'MX',

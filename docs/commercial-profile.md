@@ -23,7 +23,7 @@ memberships merely to work around this requirement.
    | --- | --- |
    | Nombre o razón social validada | Concreto y equipos de Ciudad Juárez · ATICO DE CHIHUAHUA S DE RL DE CV |
    | RFC real validado | ACI170303IU9 |
-   | Domicilio real validado | Plaza Micaela, Gómez Morín 9321, local 6, Ciudad Juárez |
+   | Domicilio real validado | Plaza Micaela, Gómez Morín 9321, local #6, Ciudad Juárez |
    | Contacto comercial validado | Teléfono y WhatsApp: 656 202 4139; contacto@concretodejuarez.com |
    | Vigencia autorizada (días) | 7 |
    | Tratamiento de IVA de los $1,500 de Samalayuca | IVA incluido en la tarifa (`included`) |
@@ -56,7 +56,7 @@ not retroactively authorise them. A new revision is needed to use this profile.
 
 ## Customer-facing location
 
-Offices receive customers: Plaza Micaela, Gómez Morín 9321, local 6, Ciudad
+Offices receive customers: Plaza Micaela, Gómez Morín 9321, local #6, Ciudad
 Juárez. [Office map](https://maps.app.goo.gl/u2BujWzBWw62vsibA).
 
 The plant at Turbosina 9410, entrance through Aeronáutica, **does not receive
