@@ -38,6 +38,10 @@ calculator, Meta Pixel tracking and WhatsApp lead generation. `README.md` covers
 
 `.env*`, `.secrets/`, `.backups/` and `.vercel/` (the deploy host's config folder).
 
+## Editorial & Meta boundaries
+
+This repository owns the CEJ website (`config/content.ts`) and web/Pixel measurement (`docs/meta-measurement.md`). Brand editorial briefs, copy vetoes and social publication history live exclusively in `D:/code/creative-ops`; Graph API execution and Ads live in `D:/code/meta`.
+
 ## Session names
 
 `[<carril> · ]T<n> · <título>`. The full rule lives in the tablero repo, `docs/agent-rules.md`,
