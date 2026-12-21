@@ -24,7 +24,7 @@ export default function PrivacyPage() {
             <div className={styles.container}>
                 <header className={styles.header}>
                     <h1 className={styles.title}>Aviso de Privacidad Integral</h1>
-                    <p className={styles.lastUpdated}>Última actualización: 30 de noviembre de 2026</p>
+                    <p className={styles.lastUpdated}>Última actualización: 21 de diciembre de 2026</p>
                 </header>
 
                 <section className={styles.content}>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
                             <li><strong>Identificador de visitante:</strong> la cookie <code>cej_visitor_id</code>, con duración de 365 días.</li>
                             <li><strong>Identificador de sesión:</strong> se guarda en tu navegador mientras dura la sesión.</li>
                             <li><strong>Almacenamiento local:</strong> los datos de campaña del enlace, registrados la primera vez que abres el formulario de cotización de la calculadora, tu carrito, tu historial de cálculos, un identificador y tus preferencias. Tu nombre y teléfono se guardan ahí solo si dejas activada la opción de guardar tus datos. Permanecen hasta que borres los datos del sitio en tu navegador.</li>
-                            <li><strong>Meta Pixel:</strong> envía a Meta desde tu navegador las visitas a las páginas, los clics para contactarnos por WhatsApp o teléfono y el envío de una solicitud (con el importe estimado, el producto o tipo de solicitud y un identificador del evento). Meta puede usar sus propias cookies y recibe datos técnicos como tu dirección IP y navegador. Los eventos que programa el sitio no incluyen tu nombre ni tu teléfono.</li>
+                            <li><strong>Meta Pixel:</strong> envía a Meta desde tu navegador las visitas a las páginas, los clics para contactarnos por WhatsApp o teléfono y el envío de una solicitud (con el importe estimado, el producto o tipo de solicitud y un identificador del evento). Meta puede usar sus propias cookies y recibe datos técnicos como tu dirección IP y navegador. Los eventos que programa el sitio no incluyen tu nombre ni tu teléfono. Si más adelante queremos compartir tu teléfono con Meta, te pediremos permiso en una casilla opcional, que aparecerá sin marcar. Podrás cotizar sin marcarla y retirar el permiso cuando quieras.</li>
                             <li><strong>Google Analytics:</strong> cuando está activado, mide las visitas y el uso del sitio, y puede usar sus propias cookies.</li>
                             <li><strong>Vercel Analytics y Speed Insights:</strong> miden las visitas y el rendimiento del sitio.</li>
                             <li><strong>Mapa, video e imágenes externos:</strong> el sitio muestra un mapa de Google Maps y carga video e imágenes alojados en Cloudinary. Al cargarlos, esos servicios reciben datos técnicos como tu dirección IP, tu navegador y la página desde la que se piden, y Google puede usar sus propias cookies.</li>
@@ -121,8 +121,13 @@ export default function PrivacyPage() {
                     <article>
                         <h2>7. Conservación y cambios a este aviso</h2>
                         <p>
-                            Conservamos tus datos el tiempo necesario para las finalidades de este aviso y para cumplir las obligaciones aplicables.
+                            Conservamos tus datos solo el tiempo necesario:
                         </p>
+                        <ul>
+                            <li><strong>Si solo cotizaste:</strong> mientras sirvan para atender y dar seguimiento a tu solicitud. Puedes pedirnos que los borremos antes, como explica la sección 6.</li>
+                            <li><strong>Si compraste:</strong> los documentos de la venta se guardan 10 años, como pide el Código de Comercio.</li>
+                            <li><strong>Promociones:</strong> dejamos de enviarlas en cuanto nos lo pidas, aunque debamos conservar los documentos de tu compra.</li>
+                        </ul>
                         <p>
                             Los cambios a este aviso se publicarán en esta misma página, con su nueva fecha de actualización. Si un cambio requiere tu consentimiento, te lo pediremos.
                         </p>

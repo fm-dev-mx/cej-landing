@@ -81,7 +81,7 @@ export const LANDING_CONTENT = {
             highlight: "con entrega puntual."
         },
         // SEO: Include main keywords naturally in the lead text (H2 or p context)
-        lead: "Suministro confiable de <strong>concreto y servicio de bombeo</strong> para contratistas y particulares. Evita desperdicios con nuestro cálculo de volumetría exacto.",
+        lead: "Suministro confiable de <strong>concreto y servicio de bombeo</strong> para contratistas y particulares. Evita desperdicios con nuestra calculadora de volumen gratuita.",
         features: [
             {
                 text: "Cotización inmediata",
@@ -107,13 +107,13 @@ export const LANDING_CONTENT = {
             {
                 id: "time",
                 title: "Tiempo es Dinero",
-                desc: "Entendemos que una cuadrilla parada cuesta. Nuestra logística en Juárez garantiza que el camión llegue cuando se programó.",
+                desc: "Entendemos que una cuadrilla parada cuesta. Coordinamos tu entrega en el horario acordado y te avisamos si hay un retraso.",
                 icon: "clock"
             },
             {
                 id: "quality",
                 title: "Calidad Normativa",
-                desc: "Mezclas diseñadas bajo norma. Si pides f’c 200 para una losa, recibes exactamente esa resistencia garantizada.",
+                desc: "Mezclas diseñadas bajo norma. Si pides f’c 200 para una losa, respondemos por esa resistencia según la garantía de nuestros términos.",
                 icon: "shield-check"
             },
             {
@@ -221,7 +221,7 @@ export const LANDING_CONTENT = {
             {
                 id: "concreto",
                 title: "Venta de Concreto Premezclado",
-                desc: "Suministro de concreto convencional y estructural (f’c 150, 200, 250, 300 kg/cm²). Ideal para losas, firmes, banquetas, cimentaciones y muros. Garantizamos la resistencia y trabajabilidad que tu obra exige.",
+                desc: "Suministro de concreto convencional y estructural (f’c 150, 200, 250, 300 kg/cm²). Ideal para losas, firmes, banquetas, cimentaciones y muros. Respondemos por la resistencia que contrates y te ayudamos a elegir la mezcla que tu obra necesita.",
                 icon: "building",
                 ariaLabel: "Camión revolvedora de concreto",
             },
@@ -235,7 +235,7 @@ export const LANDING_CONTENT = {
             {
                 id: "asesoria",
                 title: "Asesoría Técnica y Volumetría",
-                desc: "No arriesgues tu dinero. Nuestros técnicos realizan visitas a obra para calcular los metros cúbicos exactos y recomendarte la resistencia (f'c) adecuada según el uso final de tu construcción.",
+                desc: "No arriesgues tu dinero. Nuestros técnicos realizan visitas a obra para estimar los metros cúbicos y recomendarte la resistencia (f'c) adecuada según el uso final de tu construcción.",
                 icon: "clipboard-check",
                 ariaLabel: "Ingeniero civil asesorando",
             },
