@@ -29,12 +29,6 @@ export const quoteInputSchema = z
     truckReason: z.string().trim().max(500).default(""),
     freightRate: z.coerce.number().positive().max(100000).default(1500),
     discount: z.coerce.number().min(0).max(10000000).default(0),
-    // Conditional charge per truck, VAT included; absent or 0 means none was announced.
-    returnCharge: z.coerce
-      .number()
-      .min(0, "Escribe un monto de cero o más.")
-      .max(100000, "Escribe un monto de hasta $100,000.")
-      .optional(),
     reason: z.string().trim().max(500).default(""),
     mode: z.enum(["generic", "formal"]).default("generic"),
   })

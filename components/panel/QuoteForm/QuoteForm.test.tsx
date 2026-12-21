@@ -127,63 +127,6 @@ describe("QuoteForm · Nuevo", () => {
     });
   });
 
-  it("sends the optional return charge and shows it apart from the total", async () => {
-    submit.mockResolvedValue({ ok: false, message: "x" });
-    render(<QuoteForm customers={[]} projects={[]} />);
-    const field = screen.getByLabelText(/Cargo por regreso del camión/);
-    expect(field).toHaveValue(null);
-    fireEvent.change(screen.getByLabelText("Volumen solicitado (m³)"), {
-      target: { value: "8" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ver cotización" }));
-    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
-    expect(submit.mock.calls[0][0].input.returnCharge).toBeUndefined();
-    fireEvent.change(field, { target: { value: "1500" } });
-    expect(
-      await screen.findByText(/\$1,500\.00 por camión \(no incluido/),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Ver cotización" }),
-    );
-    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
-    expect(submit.mock.calls[1][0].input.returnCharge).toBe(1500);
-  });
-
-  it("keeps the return charge when revising a quote", async () => {
-    submit.mockResolvedValue({ ok: false, message: "x" });
-    render(
-      <QuoteForm
-        customers={[]}
-        projects={[]}
-        quoteId="q9"
-        version={2}
-        initial={{ mode: "generic", volume: 5, returnCharge: 900 } as never}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Guardar revisión" }));
-    await waitFor(() => expect(submit).toHaveBeenCalled());
-    expect(submit.mock.calls[0][0].input.returnCharge).toBe(900);
-  });
-
-  it("hides the return charge in a direct order and does not send it", async () => {
-    submit.mockResolvedValue({ ok: false, message: "x" });
-    render(<QuoteForm customers={[norte]} projects={obras} customerId="c1" />);
-    fireEvent.change(screen.getByLabelText(/Cargo por regreso del camión/), {
-      target: { value: "1500" },
-    });
-    fireEvent.change(screen.getByLabelText("Volumen solicitado (m³)"), {
-      target: { value: "6" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Pedido" }));
-    expect(
-      screen.queryByLabelText(/Cargo por regreso del camión/),
-    ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Guardar pedido" }));
-    await waitFor(() => expect(submit).toHaveBeenCalled());
-    expect(submit.mock.calls[0][0].kind).toBe("order");
-    expect(submit.mock.calls[0][0].input.returnCharge).toBeUndefined();
-  });
-
   it("calculates the volume from measures", () => {
     render(<QuoteForm customers={[]} projects={[]} />);
     fireEvent.change(screen.getByLabelText("Largo (m)"), {
