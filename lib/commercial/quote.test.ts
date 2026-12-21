@@ -6,7 +6,9 @@ import {
   documentStatus,
   orderAmountLines,
   orderVolumeLine,
+  returnChargeLines,
 } from "./quote";
+import { quoteTicket } from "./ticket";
 import { quoteInputSchema, normalizePhone, type Company } from "./schemas";
 import { calcVolumeFromArea, calcQuote } from "@/lib/pricing";
 export const company: Company = {
@@ -144,6 +146,57 @@ describe("shared pricing and immutable commercial output", () => {
         cofferedSize: "10",
       }),
     ).toBeCloseTo(10.8);
+  });
+  it("announces the return charge per truck without adding it to the total", () => {
+    const input = quoteInputSchema.parse({
+      volume: 10,
+      strength: "200",
+      type: "direct",
+    });
+    const plain = createSnapshot(input, company);
+    const s = createSnapshot({ ...input, returnCharge: 1250.5 }, company);
+    expect([s.total, s.subtotal, s.vat]).toEqual([
+      plain.total,
+      plain.subtotal,
+      plain.vat,
+    ]);
+    expect(s.lines).toEqual(plain.lines);
+    expect(s.needs_approval).toBe(false);
+    const doc = { folio: "TEST", revision: 1, approved: false };
+    const [note] = returnChargeLines(s);
+    expect(note).toContain("$1,250.50 con IVA por camión");
+    expect(note).toContain("No está incluido en el total");
+    expect(documentLines({ ...doc, snapshot: s })).toContain(note);
+    expect(quoteTicket({ ...doc, snapshot: s }).notes).toContain(note);
+  });
+  it("mentions no return charge when none was captured, zero, or the revision predates it", () => {
+    const input = quoteInputSchema.parse({
+      volume: 10,
+      strength: "200",
+      type: "direct",
+    });
+    const s = createSnapshot(input, company);
+    const old = { ...s, inputs: undefined };
+    for (const snapshot of [
+      s,
+      createSnapshot({ ...input, returnCharge: 0 }, company),
+      old as unknown as typeof s,
+    ]) {
+      const doc = { folio: "TEST", revision: 1, snapshot, approved: false };
+      expect(
+        [...documentLines(doc), ...quoteTicket(doc).notes].join("\n"),
+      ).not.toMatch(/regreso/i);
+    }
+  });
+  it.each([-1, 100001])("rejects a return charge of %s", (returnCharge) => {
+    expect(
+      quoteInputSchema.safeParse({
+        volume: 10,
+        strength: "200",
+        type: "direct",
+        returnCharge,
+      }).success,
+    ).toBe(false);
   });
   it("does not export economic exception reasons or private operational notes", () => {
     const s = createSnapshot(

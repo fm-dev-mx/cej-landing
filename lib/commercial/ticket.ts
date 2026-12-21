@@ -1,6 +1,11 @@
 import { getQuoteProductLabel } from "@/config/business";
 import { pendingLine, snapshotPending } from "./pending";
-import { documentStatus, money, type QuoteDocument } from "./quote";
+import {
+  documentStatus,
+  money,
+  returnChargeLines,
+  type QuoteDocument,
+} from "./quote";
 
 /** One quote revision as the ticket shows it: same content on screen, image and PDF. */
 export interface Ticket {
@@ -79,6 +84,7 @@ export function quoteTicket(doc: QuoteDocument): Ticket {
             `Flete: ${s.freight.effective} camiones de ${s.freight.capacity} m³ a ${money(s.freight.rate)} por camión.`,
           ]
         : []),
+      ...returnChargeLines(s),
       s.conditions ?? "Condiciones: pendientes de validación por el propietario",
       ...snapshotPending(s).map(pendingLine),
     ],

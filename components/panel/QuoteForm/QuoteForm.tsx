@@ -103,6 +103,9 @@ export default function QuoteForm({
   const [discount, setDiscount] = useState(
     initial?.discount !== undefined ? String(initial.discount) : "0",
   );
+  const [returnCharge, setReturnCharge] = useState(
+    initial?.returnCharge ? String(initial.returnCharge) : "",
+  );
   const [reason, setReason] = useState(initial?.reason ?? "");
   const [lead, setLead] = useState(leadId !== undefined ? String(leadId) : "");
   const initialAddress =
@@ -371,6 +374,9 @@ export default function QuoteForm({
       truckReason: zone === "samalayuca" ? truckReason : "",
       freightRate: zone === "samalayuca" ? Number(freightRate) || 1500 : 1500,
       discount: Number(discount) || 0,
+      // Only a quote announces it; a direct order has no document to show it.
+      returnCharge:
+        !direct && returnCharge ? Number(returnCharge) : undefined,
       reason,
       mode,
     };
@@ -427,6 +433,7 @@ export default function QuoteForm({
     "truckReason",
     "freightRate",
     "discount",
+    "returnCharge",
     "reason",
   ].some((key) => fieldError(key));
 
@@ -832,7 +839,7 @@ export default function QuoteForm({
         </fieldset>
 
         <details className={panel.fold} open={hasExtrasError || undefined}>
-          <summary>Fibra, zona, descuento o excepción</summary>
+          <summary>Fibra, zona, descuento, regreso o excepción</summary>
           <label className={styles.check}>
             <input
               type="checkbox"
@@ -930,6 +937,30 @@ export default function QuoteForm({
             />
           </label>
           {error("discount")}
+          {!direct && (
+            <>
+              <label className={styles.field}>
+                Cargo por regreso del camión, con IVA (MXN por camión, opcional)
+                <input
+                  type="number"
+                  name="returnCharge"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={returnCharge}
+                  onChange={(e) => setReturnCharge(e.target.value)}
+                  aria-invalid={Boolean(fieldError("returnCharge"))}
+                  aria-describedby="qf-return-charge-hint"
+                />
+              </label>
+              {error("returnCharge")}
+              <p id="qf-return-charge-hint" className={styles.hint}>
+                Sale en la cotización, pero no se suma al total. Si no se
+                informa aquí o por WhatsApp antes de que el cliente acepte, no
+                se puede cobrar.
+              </p>
+            </>
+          )}
           <label className={styles.field}>
             Motivo de excepción económica
             <textarea
@@ -975,6 +1006,13 @@ export default function QuoteForm({
                 Total{preview.pending_tax ? " provisional" : ""}:{" "}
                 {money(preview.total ?? 0)} MXN
               </p>
+              {!direct && Number(returnCharge) > 0 && (
+                <p>
+                  Regreso del camión, solo si aplica:{" "}
+                  {money(Number(returnCharge))} por camión (no incluido en el
+                  total)
+                </p>
+              )}
               {preview.pending_tax && (
                 <p className={styles.previewWarning}>
                   El flete a Samalayuca tiene IVA pendiente de confirmación.

@@ -175,6 +175,21 @@ export const money = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
     n,
   );
+/**
+ * The return charge as the customer reads it before accepting, or nothing when
+ * no amount was captured: the published terms forbid charging an unannounced one.
+ * It is conditional, so it never enters the lines or the total.
+ */
+export function returnChargeLines(s: {
+  inputs?: Partial<QuoteInput>;
+}): string[] {
+  const charge = s.inputs?.returnCharge;
+  return charge
+    ? [
+        `Cargo por regreso del camión: ${money(charge)} con IVA por camión. No está incluido en el total. Solo se cobra si el camión ya salió y regresa sin descargar por una causa tuya, además del concreto que ya no se pueda usar. Términos: www.concretodejuarez.com/terminos`,
+      ]
+    : [];
+}
 type NumericField = number | string | null | undefined;
 const toAmount = (v: NumericField) =>
   v === null || v === undefined || v === "" ? null : Number(v);
@@ -245,6 +260,7 @@ export function documentLines(doc: QuoteDocument): string[] {
           `Flete: sugeridos ${s.freight.suggested}; efectivos ${s.freight.effective}; capacidad ${s.freight.capacity} m³; tarifa ${money(s.freight.rate)}/camión`,
         ]
       : []),
+    ...returnChargeLines(s),
     s.valid_until
       ? `Vigencia: ${s.valid_until.slice(0, 10)}`
       : "Vigencia: pendiente de validación por el propietario",

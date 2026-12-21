@@ -80,6 +80,9 @@ test("generic quote shows the ticket, sends by WhatsApp on a PC and downloads th
   await page.getByRole("button", { name: "f’c 250 kg/cm²" }).click();
   await page.getByRole("button", { name: "Bombeado" }).click();
   await expect(page.getByText("14 m³", { exact: true })).toBeVisible();
+  await page.getByText(/^Fibra, zona, descuento/).click();
+  await page.getByLabel(/^Cargo por regreso del camión/).fill("1500");
+  await expect(page.getByText(/\$1,500\.00 por camión/)).toBeVisible();
   await page
     .getByRole("button", { name: "Ver cotización", exact: true })
     .click();
@@ -95,6 +98,10 @@ test("generic quote shows the ticket, sends by WhatsApp on a PC and downloads th
   ).toBeVisible();
   await expect(
     ticket.getByText("Bombeado", { exact: false }).first(),
+  ).toBeVisible();
+  await ticket.getByText(/^Condiciones y pendientes/).click();
+  await expect(
+    ticket.getByText(/^Cargo por regreso del camión: \$1,500\.00/),
   ).toBeVisible();
   const url = page.url();
   await page.reload();
