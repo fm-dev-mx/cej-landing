@@ -124,7 +124,7 @@ export default function PrivacyPage() {
                             Conservamos tus datos solo el tiempo necesario:
                         </p>
                         <ul>
-                            <li><strong>Si solo cotizaste:</strong> 1 año desde tu última solicitud.</li>
+                            <li><strong>Si solo cotizaste:</strong> mientras sirvan para atender y dar seguimiento a tu solicitud. Puedes pedirnos que los borremos antes, como explica la sección 6.</li>
                             <li><strong>Si compraste:</strong> los documentos de la venta se guardan 10 años, como pide el Código de Comercio.</li>
                             <li><strong>Promociones:</strong> dejamos de enviarlas en cuanto nos lo pidas, aunque debamos conservar los documentos de tu compra.</li>
                         </ul>

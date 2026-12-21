@@ -29,7 +29,7 @@ export default function TermsPage() {
                     <h1 className={styles.title}>Términos y Condiciones de Servicio</h1>
                     <p className={styles.subtitle}>Reglas claras para un servicio excelente.</p>
                     <p className={styles.subtitle}>
-                        {BUSINESS_INFO.legalName}, con nombre comercial {BUSINESS_INFO.name}. Última actualización: 21 de diciembre de 2026. Aplican a las cotizaciones aceptadas desde esa fecha.
+                        {BUSINESS_INFO.legalName}, con nombre comercial {BUSINESS_INFO.name}. Última actualización: 21 de diciembre de 2026. Aplican a los pedidos confirmados desde su publicación en esta página.
                     </p>
                 </header>
 
@@ -42,7 +42,7 @@ export default function TermsPage() {
                             La calculadora de este sitio es gratuita y da una <strong>estimación</strong> con los datos que captures. El volumen real puede variar por el terreno, la cimbra, el desperdicio en obra o las medidas.
                         </p>
                         <p>
-                            Revisa las medidas de tu obra antes de confirmar el pedido. Si lo prefieres, pide una visita técnica opcional; si tiene costo, aparecerá en tu cotización antes de que la aceptes. Si nosotros medimos o entregamos de menos, aplica la sección 5.
+                            Revisa las medidas de tu obra antes de confirmar el pedido. Si lo prefieres, pide una visita técnica opcional; si tiene costo, te lo informamos por escrito antes de hacerla. Si nosotros medimos o entregamos de menos, aplica la sección 5.
                         </p>
                     </div>
 
@@ -61,17 +61,17 @@ export default function TermsPage() {
                             ))}
                         </ul>
                         <p>
-                            Un pedido menor a estas cantidades está sujeto a disponibilidad y puede llevar un cargo adicional (&quot;falso flete&quot; o &quot;vacío&quot;), que verás en tu cotización antes de aceptarla.
+                            Un pedido menor a estas cantidades está sujeto a disponibilidad y puede llevar un cargo adicional (&quot;falso flete&quot; o &quot;vacío&quot;), que te informamos por escrito antes de que aceptes.
                         </p>
                     </article>
 
                     <article>
                         <h2>2. Precio, Aceptación y Pago</h2>
                         <p>
-                            Tu cotización muestra el total con IVA y cualquier cargo que pueda aplicar: pedido menor al mínimo, visita técnica o regreso del camión. Tiene una vigencia de {QUOTE_VALIDITY_DAYS} días. El pedido queda confirmado cuando aceptas por WhatsApp la cotización y estos términos.
+                            Tu cotización formal muestra el total con IVA y tiene una vigencia de {QUOTE_VALIDITY_DAYS} días. Antes de que la aceptes te informamos por escrito, en la cotización o por WhatsApp, el monto de cualquier otro cargo que pueda aplicar: pedido menor al mínimo, visita técnica o regreso del camión. El pedido queda confirmado cuando aceptas por WhatsApp la cotización y estos términos.
                         </p>
                         <p>
-                            <strong>Lo que no esté en la cotización no se cobra</strong>, salvo los daños descritos en la sección 3.
+                            <strong>El cargo que no te informemos por escrito antes de aceptar no se cobra</strong>, salvo los daños descritos en la sección 3.
                         </p>
                         <p>
                             El pago se realiza de preferencia 24 horas antes del colado, en efectivo, tarjeta o transferencia. Puede hacerse en la oficina o al hacer la volumetría (cuando aplique).
@@ -89,7 +89,7 @@ export default function TermsPage() {
                             <li><strong>Permisos:</strong> cualquier permiso municipal necesario para bloquear parcialmente la calle durante el colado.</li>
                         </ul>
                         <p>
-                            Si el camión llega y no puede descargar por una causa tuya, el operador te avisa y espera hasta 30 minutos. Si no se resuelve, se cobra solo el concreto de ese camión que ya no se pueda usar, más el cargo por regreso que indique tu cotización. El resto del pedido se reprograma o se devuelve. No se cobra nada si ya habíamos aprobado ese acceso y seguía igual.
+                            Si el camión llega y no puede descargar por una causa tuya, el operador te avisa y espera hasta 30 minutos. Si no se resuelve, se cobra solo el concreto de ese camión que ya no se pueda usar, más el cargo por regreso, solo si te informamos su monto antes de que aceptaras. El resto del pedido se reprograma o se devuelve. No se cobra nada si ya habíamos aprobado ese acceso y seguía igual.
                         </p>
                         <p>
                             Si el operador te advierte que un paso es riesgoso, pides continuar y el camión se atasca o se daña por eso, pagas la grúa o la reparación, con comprobante. Si el error es del operador, lo pagamos nosotros.
@@ -103,7 +103,7 @@ export default function TermsPage() {
                         </p>
                         <ul>
                             <li><strong>Si el camión no ha cargado:</strong> no pagas nada por cancelar o cambiar la fecha.</li>
-                            <li><strong>Si el camión ya cargó:</strong> se cobra el concreto que ya no se pueda usar. El regreso se cobra solo si el camión ya salió y el cargo está en tu cotización.</li>
+                            <li><strong>Si el camión ya cargó:</strong> se cobra el concreto que ya no se pueda usar. El regreso se cobra solo si el camión ya salió y te informamos su monto antes de que aceptaras.</li>
                             <li><strong>Devoluciones:</strong> te devolvemos lo que corresponda en máximo 5 días hábiles y por el mismo medio de pago.</li>
                         </ul>
                         <p>

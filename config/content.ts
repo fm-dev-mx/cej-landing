@@ -221,7 +221,7 @@ export const LANDING_CONTENT = {
             {
                 id: "concreto",
                 title: "Venta de Concreto Premezclado",
-                desc: "Suministro de concreto convencional y estructural (f’c 150, 200, 250, 300 kg/cm²). Ideal para losas, firmes, banquetas, cimentaciones y muros. Garantizamos la resistencia y trabajabilidad que tu obra exige.",
+                desc: "Suministro de concreto convencional y estructural (f’c 150, 200, 250, 300 kg/cm²). Ideal para losas, firmes, banquetas, cimentaciones y muros. Respondemos por la resistencia que contrates y te ayudamos a elegir la mezcla que tu obra necesita.",
                 icon: "building",
                 ariaLabel: "Camión revolvedora de concreto",
             },
