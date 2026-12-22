@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  ACCEPT_NOTE,
   TERMS_NOTE,
   calculateFreight,
   createSnapshot,
@@ -152,30 +151,20 @@ describe("shared pricing and immutable commercial output", () => {
       company,
     );
     const doc = { folio: "TEST", revision: 1, approved: false };
-    const text = `${ACCEPT_NOTE} ${TERMS_NOTE}`;
-    expect(text).toContain("www.concretodejuarez.com/terminos");
-    expect(text).not.toMatch(/\$|\d|cargo|regreso/i);
-    // Only a validated quote asks to be accepted.
+    expect(TERMS_NOTE).toContain("www.concretodejuarez.com/terminos");
+    expect(TERMS_NOTE).not.toMatch(/\$|\d|cargo|regreso|acept/i);
+    // Only a validated quote offers its terms.
     const ready = { ...doc, snapshot: { ...s, formal_ready: true } };
-    expect(quoteTicket(ready).accept).toEqual({
-      title: ACCEPT_NOTE,
-      terms: TERMS_NOTE,
-    });
-    expect(documentLines(ready)).toEqual(
-      expect.arrayContaining([ACCEPT_NOTE, TERMS_NOTE]),
-    );
-    expect(quoteTicket({ ...doc, snapshot: s }).label).toBe(
-      "COTIZACIÓN PRELIMINAR",
-    );
+    expect(quoteTicket(ready).terms).toBe(TERMS_NOTE);
+    expect(documentLines(ready)).toContain(TERMS_NOTE);
+    const preliminary = quoteTicket({ ...doc, snapshot: s });
+    expect(preliminary.label).toBe("Cotización preliminar");
+    expect(preliminary.terms).toBeNull();
     const old = {
       ...ready,
-      snapshot: {
-        ...ready.snapshot,
-        accept_note: undefined,
-        terms_note: undefined,
-      },
+      snapshot: { ...ready.snapshot, terms_note: undefined },
     };
-    expect(quoteTicket(old).accept).toBeNull();
+    expect(quoteTicket(old).terms).toBeNull();
   });
   it("does not export economic exception reasons or private operational notes", () => {
     const s = createSnapshot(

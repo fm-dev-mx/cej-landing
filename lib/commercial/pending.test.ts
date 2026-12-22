@@ -167,6 +167,6 @@ describe("quote documents with missing data", () => {
       approved: true,
     });
     expect(snapshotPending(s)).toEqual([]);
-    expect(lines.some((l) => /^Precio vigente hasta el \d/.test(l))).toBe(true);
+    expect(lines.some((l) => /^Vigente hasta el \d/.test(l))).toBe(true);
   });
 });

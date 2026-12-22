@@ -51,10 +51,9 @@ export interface CommercialLine {
   unit: string;
   amount: number;
 }
-/** How to accept a new quote. Delivery, changes and guarantees are in the terms. */
-export const ACCEPT_NOTE = "Para confirmar, responde «Acepto» por WhatsApp";
+/** How to confirm, delivery, changes and guarantees are in the terms. */
 export const TERMS_NOTE =
-  "Al confirmar aceptas los términos: www.concretodejuarez.com/terminos";
+  "Sujeta a los términos: www.concretodejuarez.com/terminos";
 export function createSnapshot(
   raw: QuoteInput,
   company: Company,
@@ -149,8 +148,7 @@ export function createSnapshot(
     formal_ready: formalReady,
     issuer: issuer ?? { name: BUSINESS_INFO.name },
     conditions: issuer?.conditions ?? null,
-    // Stored, so revisions issued without the notes keep their original content.
-    accept_note: ACCEPT_NOTE as string | undefined,
+    // Stored, so revisions issued without the note keep their original content.
     terms_note: TERMS_NOTE as string | undefined,
     issued_at: now.toISOString(),
     valid_until: issuer

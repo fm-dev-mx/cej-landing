@@ -1,8 +1,12 @@
 import { documentStatus, money, type QuoteDocument } from "./quote";
 
+interface Field {
+  label: string;
+  value: string;
+}
 /**
- * One quote revision as the customer reads it, most important first: the total,
- * what it covers, until when, and how to accept. Same content on screen, image, PDF and text.
+ * One quote revision as the customer reads it: who it is for, what it covers,
+ * the total and until when. Same content on screen, image, PDF and text.
  */
 export interface Ticket {
   label: string;
@@ -11,14 +15,16 @@ export interface Ticket {
   brand: string;
   customer: string | null;
   project: string | null;
+  /** Prices include VAT, so the lines add up to the total. */
+  lines: { label: string; details: string[]; amount: string | null }[];
   totalLabel: string;
   total: string;
+  taxNote: string;
   validity: string;
-  /** Prices include VAT, so the lines add up to the total. */
-  lines: { label: string; detail: string; amount: string | null }[];
-  accept: { title: string; terms: string } | null;
-  conditions: string | null;
-  issuer: string[];
+  conditions: Field | null;
+  contact: Field | null;
+  terms: string | null;
+  issuer: string | null;
 }
 
 const TZ = "America/Ciudad_Juarez";
@@ -31,87 +37,108 @@ const day = (iso: string) =>
   });
 const num = (n: number) =>
   n.toLocaleString("es-MX", { maximumFractionDigits: 3 });
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 type Snapshot = QuoteDocument["snapshot"];
 
-function lineDetail(s: Snapshot, i: number) {
+function ticketLine(s: Snapshot, i: number): Ticket["lines"][number] {
   const line = s.lines[i];
-  if (line.unit === "oferta" || !line.quantity) return "";
+  // Older revisions stored internal remarks in the labels.
+  const [label, ...notes] = line.label
+    .replace(/ · (requiere autorización|tratamiento de IVA pendiente)$/, "")
+    .split(" · ")
+    .map(capital);
+  const priced = line.unit !== "oferta" && line.quantity;
   const truck = line.unit === "camión";
-  const unit = truck && line.quantity !== 1 ? "camiones" : line.unit;
   const requested = (s.inputs as Partial<Snapshot["inputs"]> | undefined)
     ?.volume;
-  const asked =
-    i === 0 && typeof requested === "number" && requested !== line.quantity
-      ? ` · solicitado: ${num(requested)} m³`
-      : "";
-  const pending = truck && s.pending_tax ? " · IVA por definir" : "";
-  return `${num(line.quantity)} ${unit} × ${money(line.amount / line.quantity)}${asked}${pending}`;
+  if (
+    priced &&
+    i === 0 &&
+    typeof requested === "number" &&
+    requested !== line.quantity
+  )
+    notes.push(`Solicitado: ${num(requested)} m³`);
+  if (truck && s.pending_tax) notes.push("IVA por definir");
+  const unit = truck && line.quantity !== 1 ? "camiones" : line.unit;
+  return {
+    label,
+    details: [
+      priced
+        ? `${num(line.quantity)} ${unit} × ${money(line.amount / line.quantity)}`
+        : "",
+      notes.join(". "),
+    ].filter(Boolean),
+    // With a single line it would repeat the total.
+    amount: s.lines.length > 1 ? money(line.amount) : null,
+  };
+}
+
+/** One sentence about payment reads as "Pago"; anything else keeps its full text. */
+function conditionsField(text: string): Field {
+  const payment = /^Pago ([^.]+)\.?$/.exec(text);
+  return payment
+    ? { label: "Pago", value: capital(payment[1]) }
+    : { label: "Condiciones", value: text };
+}
+
+/** The first contact of the profile: "Teléfono y WhatsApp: 656…; correo" shows the phone. */
+function contactField(text: string): Field {
+  const [first] = text.split(/\s*;\s*/);
+  const [, label, value] = /^([^:]+):\s+(.+)$/.exec(first) ?? [];
+  return label ? { label, value } : { label: "Contacto", value: first };
 }
 
 export function quoteTicket(doc: QuoteDocument): Ticket {
   const s = doc.snapshot;
-  const label = documentStatus(doc);
+  const status = documentStatus(doc);
   // The commercial name and the legal name are stored together, split by " · ".
   const [brand, ...legal] = s.issuer.name.split(" · ");
+  const issuer = "tax_id" in s.issuer ? s.issuer : null;
+  if (issuer) legal.push(`RFC ${issuer.tax_id}`);
   return {
-    label,
+    label: capital(status.toLowerCase()),
     folio:
       doc.revision > 1 ? `${doc.folio} · revisión ${doc.revision}` : doc.folio,
     date: day(s.issued_at),
     brand,
     customer: doc.customer || null,
     project: doc.project || null,
-    totalLabel: s.pending_tax
-      ? "Total provisional · falta el IVA del flete"
-      : `Total · incluye ${money(s.vat)} de IVA`,
-    total: `${money(s.total)} MXN`,
+    lines: s.lines.map((_, i) => ticketLine(s, i)),
+    totalLabel: s.pending_tax ? "Total provisional" : "Total",
+    total: money(s.total),
+    taxNote: s.pending_tax
+      ? "MXN, IVA del flete por definir"
+      : `MXN, incluye ${money(s.vat)} de IVA`,
     validity: s.valid_until
-      ? `Precio vigente hasta el ${day(s.valid_until)}`
+      ? `Vigente hasta el ${day(s.valid_until)}`
       : "Vigencia por confirmar",
-    lines: s.lines.map((l, i) => ({
-      // Older revisions stored internal remarks in the labels.
-      label: l.label.replace(
-        / · (requiere autorización|tratamiento de IVA pendiente)$/,
-        "",
-      ),
-      detail: lineDetail(s, i),
-      // With a single line it would repeat the total.
-      amount: s.lines.length > 1 ? money(l.amount) : null,
-    })),
-    // Nobody can accept a draft or a quote without validated issuer data.
-    accept:
-      s.accept_note && s.terms_note && label === "COTIZACIÓN"
-        ? { title: s.accept_note, terms: s.terms_note }
-        : null,
-    conditions: s.conditions || null,
-    issuer:
-      "tax_id" in s.issuer
-        ? [
-            [...legal, `RFC ${s.issuer.tax_id}`].join(" · "),
-            s.issuer.contact,
-          ]
-        : legal,
+    conditions: s.conditions ? conditionsField(s.conditions) : null,
+    contact: issuer ? contactField(issuer.contact) : null,
+    // A draft or a quote without validated issuer data offers no terms yet.
+    terms: (status === "COTIZACIÓN" && s.terms_note) || null,
+    issuer: legal.join(" · ") || null,
   };
 }
 
 /** The same quote as plain text, to paste in a chat. */
 export function documentLines(doc: QuoteDocument): string[] {
   const t = quoteTicket(doc);
-  const optional = (value: string | null, prefix = "") =>
-    value ? [`${prefix}${value}`] : [];
+  const optional = (value: string | null) => (value ? [value] : []);
+  const field = (f: Field | null) => (f ? [`${f.label}: ${f.value}`] : []);
   return [
     t.brand,
     `${t.label} ${t.folio} · ${t.date}`,
-    ...optional(t.customer, "Cliente: "),
-    ...optional(t.project, "Obra: "),
-    `${t.totalLabel}: ${t.total}`,
-    t.validity,
+    ...field(t.customer ? { label: "Cliente", value: t.customer } : null),
+    ...field(t.project ? { label: "Obra", value: t.project } : null),
     ...t.lines.map((l) =>
-      [l.label, l.detail, l.amount].filter(Boolean).join(" | "),
+      [l.label, ...l.details, l.amount].filter(Boolean).join(" | "),
     ),
-    ...(t.accept ? [t.accept.title, t.accept.terms] : []),
-    ...optional(t.conditions),
-    ...t.issuer,
+    `${t.totalLabel}: ${t.total} ${t.taxNote}`,
+    t.validity,
+    ...field(t.conditions),
+    ...field(t.contact),
+    ...optional(t.terms),
+    ...optional(t.issuer),
   ];
 }

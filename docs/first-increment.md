@@ -110,7 +110,8 @@ These are local slices, not fabricated T00–T11 assignments: the linked detaile
 - `supabase/migrations/202611140001–006`, `supabase/config.toml`: isolated empty-database candidate, company RLS and transactional writes.
 - Public layouts, `app/actions/submitLead.ts`, `lib/pixel.ts`, both existing public lead modals and `hooks/useLeadSubmission.ts`: advertising confined to public routes; persisted requests before success/tracking, stable retry ID and no assumed privacy acceptance.
 - `scripts/local-run.mjs`, package/lock and tests: pinned loopback CLI runner and synthetic evidence.
-- `public/fonts/NotoSans-Regular.ttf` and `OFL.txt`: bundled PDF font from the official Noto fonts repository. SHA-256 `b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5`; font license retained.
+- `public/fonts/NotoSans-Regular.ttf` and `OFL.txt`: fallback quote font (names with letters Geist lacks) from the official Noto fonts repository. SHA-256 `b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5`; font license retained.
+- `public/fonts/Geist-{Regular,SemiBold,Bold}.ttf` and `OFL-Geist.txt`: quote image and PDF font, the site's typeface. Static weights 400, 600 and 700 instanced with fontTools from the variable Geist 1.401 (Latin) that Next.js bundles. SHA-256 Regular `08fbc5af07bc02f016d346688075e736abc39c38bfc783d7dfdcb8f788f8b460`, SemiBold `3256f07ee9568fa769340c43ed250b70d79e06daca549512d49f8167f9a5829d`, Bold `ff9b2c5557ff334171b8527b4422a3fad118eaf4875e1315865cadb29f42a483`.
 - `AGENTS.md`: Next.js itself appended its agent-guide block while running `next dev`; original repository instructions remain intact. This tool-generated change is explicit, not an unreported policy rewrite.
 
 ## Reproduce locally

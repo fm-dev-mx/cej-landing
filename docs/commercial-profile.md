@@ -34,7 +34,12 @@ memberships merely to work around this requirement.
    > Pago de preferencia 24 h antes del colado: efectivo, tarjeta o transferencia.
 
    Keep it to one line: the quote links to `/terminos`, which already covers
-   where to pay, scheduling, date changes and access to the site.
+   where to pay, scheduling, date changes and access to the site. A single
+   sentence that starts with «Pago» is shown under that heading; any other text
+   is shown whole, under «Condiciones».
+
+   Of the contact, the quote shows only what comes before the first «;». The
+   words before «:» are its heading.
 
 3. Check **Validé los datos, la vigencia y las condiciones comerciales**, then
    select **Guardar configuración validada**. Reload settings and verify all
@@ -48,7 +53,7 @@ memberships merely to work around this requirement.
    discount or tariff override. Verify the formal status, issuer/RFC,
    contact, payment conditions and expiry exactly seven days after
    issue. Freight must be $1,500 including 16% VAT, not $1,740. Export the PDF
-   and verify the same values; the quote shows the contact, not the address. Do not confirm a sale, record a payment or send
+   and verify the same values; the quote shows the phone, not the email or the address. Do not confirm a sale, record a payment or send
    the document. In Production, the owner chooses any verification record.
 
 Existing quote revisions retain their original snapshots; saving settings does

@@ -6,11 +6,12 @@ import { createSnapshot } from "./quote";
 import { quoteInputSchema, type Company } from "./schemas";
 import { documentLines, quoteTicket } from "./ticket";
 import {
-  quoteFont,
+  quoteFonts,
   quotePdf,
   quotePng,
   ticketLayout,
   ticketSvg,
+  widthOf,
   wrapText,
 } from "./exports";
 
@@ -22,16 +23,17 @@ const company: Company = {
   freight_tax: null,
   freight_vat_rate: null,
 };
+const profile = {
+  name: "Marca sintética · RAZÓN SINTÉTICA SA DE CV",
+  tax_id: "XAXX010101000",
+  address: "Dirección sintética 100, Ciudad Juárez",
+  contact: "Teléfono y WhatsApp: 656 000 0000; ensayo@example.com",
+  conditions: "Pago de ensayo antes del colado.",
+  validity_days: 7,
+};
 const validated: Company = {
   ...company,
-  quote_profile: {
-    name: "Marca sintética · RAZÓN SINTÉTICA SA DE CV",
-    tax_id: "XAXX010101000",
-    address: "Dirección sintética 100, Ciudad Juárez",
-    contact: "Teléfono: 656 000 0000",
-    conditions: "Pago de ensayo antes del colado.",
-    validity_days: 7,
-  },
+  quote_profile: profile,
   profile_verified: true,
   freight_tax: "included",
   freight_vat_rate: 0.16,
@@ -68,10 +70,18 @@ describe("quote ticket", () => {
     expect(t.project).toBe("Bodega & <Norte>");
     expect(t.date).toMatch(/12 dic/);
     expect(t.validity).toBe("Vigencia por confirmar");
-    expect(t.totalLabel).toBe("Total provisional · falta el IVA del flete");
+    expect(t.totalLabel).toBe("Total provisional");
+    expect(t.taxNote).toBe("MXN, IVA del flete por definir");
     expect(t.lines).toHaveLength(3);
-    expect(t.lines[0].detail).toMatch(/^9\.5 m³ × .* · solicitado: 9\.3 m³$/);
-    expect(t.lines[2].detail).toMatch(/camion(es)? × \$1,500\.00 · IVA por definir$/);
+    expect(t.lines[0].label).toBe("Concreto f’c 250 kg/cm²");
+    expect(t.lines[0].details).toEqual([
+      expect.stringMatching(/^9\.5 m³ × \$[\d,.]+$/),
+      "Bombeado incluido. Solicitado: 9.3 m³",
+    ]);
+    expect(t.lines[2].details).toEqual([
+      expect.stringMatching(/camion(es)? × \$1,500\.00$/),
+      "IVA por definir",
+    ]);
     expect(sum(t.lines)).toBe(cents(t.total));
   });
 
@@ -94,40 +104,83 @@ describe("quote ticket", () => {
       ),
       approved: true,
     });
-    expect(t.label).toBe("COTIZACIÓN");
+    expect(t.label).toBe("Cotización");
     expect(t.folio).toBe("COT-B-0007");
     expect(t.brand).toBe("Marca sintética");
-    expect(t.totalLabel).toMatch(/^Total · incluye \$3,197\.91 de IVA$/);
+    expect(t.totalLabel).toBe("Total");
+    expect(t.taxNote).toBe("MXN, incluye $3,197.91 de IVA");
     expect(sum(t.lines)).toBe(cents(t.total));
-    expect(t.accept?.title).toContain("Acepto");
-    expect(t.conditions).toBe("Pago de ensayo antes del colado.");
-    expect(t.issuer).toEqual([
-      "RAZÓN SINTÉTICA SA DE CV · RFC XAXX010101000",
-      "Teléfono: 656 000 0000",
-    ]);
+    expect(t.terms).toContain("/terminos");
+    expect(t.conditions).toEqual({
+      label: "Pago",
+      value: "De ensayo antes del colado",
+    });
+    expect(t.contact).toEqual({
+      label: "Teléfono y WhatsApp",
+      value: "656 000 0000",
+    });
+    expect(t.issuer).toBe("RAZÓN SINTÉTICA SA DE CV · RFC XAXX010101000");
     const text = documentLines({ ...doc, snapshot, approved: false }).join("\n");
     expect(JSON.stringify(t) + text).not.toMatch(
       /requiere autorización|tratamiento de IVA|Pendiente ·|genérica|privado/i,
     );
   });
 
-  it("does not ask to accept a draft", () => {
-    expect(quoteTicket(doc).label).toContain("BORRADOR");
-    expect(quoteTicket(doc).accept).toBeNull();
+  it("does not offer terms on a draft", () => {
+    expect(quoteTicket(doc).label).toBe("Borrador · no autorizado");
+    expect(quoteTicket(doc).terms).toBeNull();
   });
 
-  it("puts the total and its validity before the detail, as the largest text", async () => {
-    const { font } = await quoteFont();
-    const texts = ticketLayout(quoteTicket(doc), font).items.flatMap((it) =>
+  it("keeps payment terms and contacts written another way in full", () => {
+    const t = quoteTicket({
+      ...doc,
+      snapshot: createSnapshot(snapshot.inputs, {
+        ...validated,
+        quote_profile: {
+          ...profile,
+          contact: "ventas@example.com",
+          conditions: "Pago anticipado. No incluye permisos.",
+        },
+      }),
+    });
+    expect(t.conditions).toEqual({
+      label: "Condiciones",
+      value: "Pago anticipado. No incluye permisos.",
+    });
+    expect(t.contact).toEqual({
+      label: "Contacto",
+      value: "ventas@example.com",
+    });
+  });
+
+  it("reads from the customer to the concepts to the total, the largest text", async () => {
+    const fonts = await quoteFonts();
+    const { items } = ticketLayout(quoteTicket(doc), fonts);
+    const texts = items.flatMap((it) =>
       it.t === "text" ? [it] : [],
     );
     const at = (text: string) => texts.findIndex((it) => it.text === text);
-    const total = quoteTicket(doc).total.replace(" MXN", "");
-    expect(texts[at(total)].size).toBe(Math.max(...texts.map((it) => it.size)));
-    expect(at(total)).toBeLessThan(at("Vigencia por confirmar"));
-    expect(at("Vigencia por confirmar")).toBeLessThan(
-      at(quoteTicket(doc).lines[0].label),
+    const t = quoteTicket(doc);
+    const order = [
+      t.label,
+      "Cliente",
+      t.customer!,
+      "Concepto",
+      t.lines[0].label,
+      t.total,
+      t.validity,
+    ].map(at);
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(texts[at(t.total)].size).toBe(
+      Math.max(...texts.map((it) => it.size)),
     );
+    // The customer has a panel of its own, which ends before the concepts.
+    const panel = items.find((it) => it.t === "rect");
+    const { y, h } = panel as { y: number; h: number };
+    expect(y).toBeLessThan(texts[at("Cliente")].y);
+    expect(y + h).toBeGreaterThan(texts[at(t.customer!)].y);
+    expect(y + h).toBeLessThan(texts[at("Concepto")].y);
   });
 
   it("omits the amount of a single line, which would repeat the total", () => {
@@ -138,7 +191,7 @@ describe("quote ticket", () => {
     const t = quoteTicket({ ...doc, snapshot: single });
     expect(t.lines).toHaveLength(1);
     expect(t.lines[0].amount).toBeNull();
-    const [quantity, price] = t.lines[0].detail.split(" m³ × ");
+    const [quantity, price] = t.lines[0].details[0].split(" m³ × ");
     expect(Number(quantity) * cents(price)).toBe(cents(t.total));
   });
 
@@ -150,7 +203,9 @@ describe("quote ticket", () => {
         freight_tax: "additional",
       }),
     });
-    expect(t.lines[2].detail).toMatch(/× \$1,740\.00$/);
+    expect(t.lines[2].details).toEqual([
+      expect.stringMatching(/× \$1,740\.00$/),
+    ]);
     expect(sum(t.lines)).toBe(cents(t.total));
   });
 
@@ -167,7 +222,7 @@ describe("quote ticket", () => {
     };
     expect(
       quoteTicket({ ...doc, snapshot: old }).lines.map((l) => l.label),
-    ).toEqual(snapshot.lines.map((l) => l.label));
+    ).toEqual(quoteTicket(doc).lines.map((l) => l.label));
   });
 
   it("keeps a generic quote without customer lines", () => {
@@ -176,11 +231,20 @@ describe("quote ticket", () => {
   });
 
   it("keeps every text inside the page and apart from its neighbors", async () => {
-    const { font } = await quoteFont();
+    const fonts = await quoteFonts();
     const long = "Palabrasinespacios".repeat(6);
+    const t = quoteTicket({
+      ...doc,
+      customer: long,
+      project: `Obra ${long}`,
+      snapshot: createSnapshot(snapshot.inputs, {
+        ...validated,
+        quote_profile: { ...profile, contact: `${long}: ${long}` },
+      }),
+    });
     const layout = ticketLayout(
-      quoteTicket({ ...doc, customer: long, project: `Obra ${long}` }),
-      font,
+      { ...t, total: "$123,456,789,012.00", terms: long },
+      fonts,
     );
     const boxes = layout.items.flatMap((it) =>
       it.t === "text"
@@ -190,9 +254,7 @@ describe("quote ticket", () => {
               y: it.y,
               left: it.x,
               right:
-                it.x +
-                (font.layout(it.text).advanceWidth / font.unitsPerEm) * it.size +
-                it.track * it.text.length,
+                it.x + widthOf(fonts[it.face].font, it.text, it.size, it.track),
             },
           ]
         : [],
@@ -209,18 +271,28 @@ describe("quote ticket", () => {
             `${box.text} / ${other.text}`,
           ).toBe(true);
     }
-    expect(boxes.map((b) => b.text)).toContain(
-      "Total provisional · falta el IVA del flete",
+  });
+
+  it("draws a name with letters Geist lacks using the fallback font", async () => {
+    const fonts = await quoteFonts();
+    const { items } = ticketLayout(
+      quoteTicket({ ...doc, customer: "Борис", project: null }),
+      fonts,
     );
+    const faces = items.flatMap((it) =>
+      it.t === "text" ? [[it.text, it.face]] : [],
+    );
+    expect(faces).toContainEqual(["Борис", "fallback"]);
+    expect(faces.filter(([, face]) => face === "fallback")).toHaveLength(1);
   });
 
   it("draws text as outlines, so the server needs no installed font", async () => {
-    const { font } = await quoteFont();
-    const svg = ticketSvg(ticketLayout(quoteTicket(doc), font), font, "");
+    const fonts = await quoteFonts();
+    const svg = ticketSvg(ticketLayout(quoteTicket(doc), fonts), fonts, "");
     expect(svg).not.toContain("<text");
     expect(svg).not.toContain("Bodega");
     expect(svg).toContain("<path");
-    expect(wrapText(font, "uno dos\ntres", 1000, 20)).toEqual([
+    expect(wrapText(fonts.regular.font, "uno dos\ntres", 1000, 20)).toEqual([
       "uno dos",
       "tres",
     ]);

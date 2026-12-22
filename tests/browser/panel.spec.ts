@@ -91,7 +91,7 @@ test("generic quote shows the ticket, sends by WhatsApp on a PC and downloads th
   ).toBeVisible();
   const ticket = page.getByRole("article", { name: /^Cotización C-/ });
   await expect(
-    ticket.getByText(/^COTIZACIÓN( PRELIMINAR)?$/),
+    ticket.getByText(/^Cotización( preliminar)?$/),
   ).toBeVisible();
   await expect(
     ticket.getByText("Bombeado", { exact: false }).first(),

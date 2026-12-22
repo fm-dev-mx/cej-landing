@@ -4,19 +4,17 @@ import styles from "./QuoteTicket.module.scss";
 
 /** The quote as the customer receives it; the image and PDF draw the same ticket. */
 export default function QuoteTicket({ ticket }: { ticket: Ticket }) {
+  const priced = ticket.lines.some((line) => line.amount);
   return (
     <article className={styles.ticket} aria-label={`Cotización ${ticket.folio}`}>
       <header className={styles.header}>
-        <div className={styles.brand}>
-          <Image
-            src="/logo-isotype-white.png"
-            alt=""
-            width={72}
-            height={37}
-            style={{ height: "auto" }}
-          />
-          <p>{ticket.brand}</p>
-        </div>
+        <Image
+          src="/logo-isotype.png"
+          alt={ticket.brand}
+          width={98}
+          height={46}
+          style={{ height: "auto" }}
+        />
         <div className={styles.document}>
           <p className={styles.label}>{ticket.label}</p>
           <p>
@@ -25,45 +23,67 @@ export default function QuoteTicket({ ticket }: { ticket: Ticket }) {
         </div>
       </header>
       {(ticket.customer || ticket.project) && (
-        <div className={styles.recipient}>
-          {ticket.customer && <p className={styles.customer}>{ticket.customer}</p>}
-          {ticket.project && <p>{ticket.project}</p>}
-        </div>
-      )}
-      <div className={styles.hero}>
-        <p>{ticket.totalLabel}</p>
-        <p className={styles.total}>{ticket.total}</p>
-        <p className={styles.validity}>{ticket.validity}</p>
-      </div>
-      <ul className={styles.lines}>
-        {ticket.lines.map((line, i) => (
-          <li key={i}>
-            <span>
-              <b>{line.label}</b>
-              {line.detail && <small>{line.detail}</small>}
-            </span>
-            {line.amount && (
-              <span className={styles.amount}>{line.amount}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {(ticket.accept || ticket.conditions) && (
-        <div className={styles.next}>
-          {ticket.accept && (
-            <>
-              <p className={styles.accept}>{ticket.accept.title}</p>
-              <p>{ticket.accept.terms}</p>
-            </>
+        <dl className={styles.recipient}>
+          {ticket.customer && (
+            <div>
+              <dt>Cliente</dt>
+              <dd>{ticket.customer}</dd>
+            </div>
           )}
-          {ticket.conditions && <p>{ticket.conditions}</p>}
-        </div>
+          {ticket.project && (
+            <div>
+              <dt>Obra</dt>
+              <dd>{ticket.project}</dd>
+            </div>
+          )}
+        </dl>
       )}
-      {ticket.issuer.length > 0 && (
-        <footer className={styles.footer}>
-          {ticket.issuer.map((line) => (
-            <p key={line}>{line}</p>
+      <div className={styles.concepts}>
+        <p className={styles.columns}>
+          <span>Concepto</span>
+          {priced && <span>Importe</span>}
+        </p>
+        <ul>
+          {ticket.lines.map((line, i) => (
+            <li key={i}>
+              <span>
+                <b>{line.label}</b>
+                {line.details.map((detail) => (
+                  <small key={detail}>{detail}</small>
+                ))}
+              </span>
+              {line.amount && (
+                <span className={styles.amount}>{line.amount}</span>
+              )}
+            </li>
           ))}
+        </ul>
+      </div>
+      <div className={styles.band}>
+        <p className={styles.total}>
+          <span>{ticket.totalLabel}</span> <b>{ticket.total}</b>
+        </p>
+        <p className={styles.notes}>
+          <span>{ticket.validity}</span> <span>{ticket.taxNote}</span>
+        </p>
+      </div>
+      {(ticket.conditions || ticket.contact) && (
+        <dl className={styles.next}>
+          {[ticket.conditions, ticket.contact].map(
+            (field) =>
+              field && (
+                <div key={field.label}>
+                  <dt>{field.label}</dt>
+                  <dd>{field.value}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+      )}
+      {(ticket.terms || ticket.issuer) && (
+        <footer className={styles.footer}>
+          {ticket.terms && <p>{ticket.terms}</p>}
+          {ticket.issuer && <p>{ticket.issuer}</p>}
         </footer>
       )}
     </article>
