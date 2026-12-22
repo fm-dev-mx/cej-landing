@@ -40,7 +40,7 @@ calculator, Meta Pixel tracking and WhatsApp lead generation. `README.md` covers
 
 ## Editorial & Meta boundaries
 
-This repository owns the CEJ website (`config/content.ts`) and web/Pixel measurement (`docs/meta-measurement.md`). Brand editorial briefs, copy vetoes and social publication history live exclusively in `D:/code/creative-ops`; Graph API execution and Ads live in `D:/code/meta`.
+This repository owns the CEJ website (`config/content.ts`) and web measurement, Pixel and Conversions API included (`docs/meta-measurement.md`). Brand editorial briefs, copy vetoes and social publication history live exclusively in `D:/code/creative-ops`; Page and Instagram publishing and ad management live in `D:/code/meta`.
 
 ## Session names
 
