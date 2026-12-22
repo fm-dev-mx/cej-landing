@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createSnapshot } from "./quote";
 import { quoteInputSchema, type Company } from "./schemas";
-import { documentLines, PRICE_NOTE, quoteTicket } from "./ticket";
+import { documentLines, quoteTicket } from "./ticket";
 import {
   quoteFont,
   quotePdf,
@@ -38,8 +38,8 @@ const validated: Company = {
 };
 const cents = (text: string) =>
   Math.round(Number(text.replace(/[^\d.-]/g, "")) * 100);
-const sum = (lines: { amount: string }[]) =>
-  lines.reduce((total, line) => total + cents(line.amount), 0);
+const sum = (lines: { amount: string | null }[]) =>
+  lines.reduce((total, line) => total + cents(line.amount!), 0);
 const snapshot = createSnapshot(
   quoteInputSchema.parse({
     volume: 9.3,
@@ -61,21 +61,21 @@ const doc = {
 };
 
 describe("quote ticket", () => {
-  it("shows customer, dates and priced lines that add up to the subtotal", () => {
+  it("shows customer, dates and priced lines that add up to the total", () => {
     const t = quoteTicket(doc);
     expect(t.folio).toBe("COT-B-0007 · revisión 2");
     expect(t.customer).toBe("Constructora Sintética");
     expect(t.project).toBe("Bodega & <Norte>");
     expect(t.date).toMatch(/12 dic/);
     expect(t.validity).toBe("Vigencia por confirmar");
-    expect(t.totalLabel).toBe("Total provisional");
+    expect(t.totalLabel).toBe("Total provisional · falta el IVA del flete");
     expect(t.lines).toHaveLength(3);
     expect(t.lines[0].detail).toMatch(/^9\.5 m³ × .* · solicitado: 9\.3 m³$/);
     expect(t.lines[2].detail).toMatch(/camion(es)? × \$1,500\.00 · IVA por definir$/);
-    expect(sum(t.lines)).toBe(cents(t.subtotal!));
+    expect(sum(t.lines)).toBe(cents(t.total));
   });
 
-  it("offers a validated quote with net prices, terms and issuer, and no internal remarks", () => {
+  it("offers a validated quote with VAT-included prices, terms and issuer, and no internal remarks", () => {
     const t = quoteTicket({
       ...doc,
       revision: 1,
@@ -97,12 +97,14 @@ describe("quote ticket", () => {
     expect(t.label).toBe("COTIZACIÓN");
     expect(t.folio).toBe("COT-B-0007");
     expect(t.brand).toBe("Marca sintética");
-    expect(t.vatLabel).toBe("IVA (8 %; flete 16 %)");
-    expect(sum(t.lines)).toBe(cents(t.subtotal!));
-    expect(cents(t.subtotal!) + cents(t.vat)).toBe(cents(t.total));
+    expect(t.totalLabel).toMatch(/^Total · incluye \$3,197\.91 de IVA$/);
+    expect(sum(t.lines)).toBe(cents(t.total));
     expect(t.accept?.title).toContain("Acepto");
     expect(t.conditions).toBe("Pago de ensayo antes del colado.");
-    expect(t.issuer[0]).toBe("RAZÓN SINTÉTICA SA DE CV · RFC XAXX010101000");
+    expect(t.issuer).toEqual([
+      "RAZÓN SINTÉTICA SA DE CV · RFC XAXX010101000",
+      "Teléfono: 656 000 0000",
+    ]);
     const text = documentLines({ ...doc, snapshot, approved: false }).join("\n");
     expect(JSON.stringify(t) + text).not.toMatch(
       /requiere autorización|tratamiento de IVA|Pendiente ·|genérica|privado/i,
@@ -123,22 +125,33 @@ describe("quote ticket", () => {
     const total = quoteTicket(doc).total.replace(" MXN", "");
     expect(texts[at(total)].size).toBe(Math.max(...texts.map((it) => it.size)));
     expect(at(total)).toBeLessThan(at("Vigencia por confirmar"));
-    expect(at("Vigencia por confirmar")).toBeLessThan(at("DETALLE"));
+    expect(at("Vigencia por confirmar")).toBeLessThan(
+      at(quoteTicket(doc).lines[0].label),
+    );
   });
 
-  it("omits the subtotal when a single line already shows it", () => {
+  it("omits the amount of a single line, which would repeat the total", () => {
     const single = createSnapshot(
       quoteInputSchema.parse({ volume: 10, strength: "200", type: "direct" }),
       company,
     );
     const t = quoteTicket({ ...doc, snapshot: single });
     expect(t.lines).toHaveLength(1);
-    expect(t.subtotal).toBeNull();
-    expect(cents(t.lines[0].amount) + cents(t.vat)).toBe(cents(t.total));
+    expect(t.lines[0].amount).toBeNull();
+    const [quantity, price] = t.lines[0].detail.split(" m³ × ");
+    expect(Number(quantity) * cents(price)).toBe(cents(t.total));
   });
 
-  it("says in the copied text that prices are before VAT", () => {
-    expect(documentLines(doc)).toContain(`Detalle · ${PRICE_NOTE}`);
+  it("adds the VAT to a freight rate agreed without it", () => {
+    const t = quoteTicket({
+      ...doc,
+      snapshot: createSnapshot(snapshot.inputs, {
+        ...validated,
+        freight_tax: "additional",
+      }),
+    });
+    expect(t.lines[2].detail).toMatch(/× \$1,740\.00$/);
+    expect(sum(t.lines)).toBe(cents(t.total));
   });
 
   it.each([
@@ -196,7 +209,9 @@ describe("quote ticket", () => {
             `${box.text} / ${other.text}`,
           ).toBe(true);
     }
-    expect(boxes.map((b) => b.text)).toContain("TOTAL PROVISIONAL");
+    expect(boxes.map((b) => b.text)).toContain(
+      "Total provisional · falta el IVA del flete",
+    );
   });
 
   it("draws text as outlines, so the server needs no installed font", async () => {

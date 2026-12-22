@@ -45,10 +45,10 @@ memberships merely to work around this requirement.
    Meta eligibility and Excel control totals have separate validation gates.
 5. Locally, create a synthetic customer and a **new** formal quote: 7 m³ of
    direct concrete, Samalayuca, 7 m³ truck capacity, one suggested truck, no
-   discount or tariff override. Verify the formal status, issuer/RFC, office
-   address, contact, payment conditions and expiry exactly seven days after
+   discount or tariff override. Verify the formal status, issuer/RFC,
+   contact, payment conditions and expiry exactly seven days after
    issue. Freight must be $1,500 including 16% VAT, not $1,740. Export the PDF
-   and verify the same values. Do not confirm a sale, record a payment or send
+   and verify the same values; the quote shows the contact, not the address. Do not confirm a sale, record a payment or send
    the document. In Production, the owner chooses any verification record.
 
 Existing quote revisions retain their original snapshots; saving settings does

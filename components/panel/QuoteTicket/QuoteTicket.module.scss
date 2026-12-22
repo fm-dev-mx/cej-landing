@@ -7,10 +7,8 @@
   overflow: hidden;
   font-size: var(--fs-sm);
 
-  p,
-  dl,
-  dd,
-  ul {
+  // No added specificity: the blocks below set their own margins.
+  :where(p, ul) {
     margin: 0;
   }
 }
@@ -47,9 +45,7 @@
 }
 
 .recipient {
-  margin-inline: var(--sp-4);
-  padding-block: var(--sp-3);
-  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-4) var(--sp-4) 0;
   color: var(--c-muted-strong);
   overflow-wrap: anywhere;
 }
@@ -57,7 +53,6 @@
 .customer {
   color: var(--c-text);
   font-size: var(--fs-base);
-  font-weight: 700;
 }
 
 .hero {
@@ -76,27 +71,19 @@
   color: var(--c-text);
 }
 
-.linesHead {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-inline: var(--sp-4) !important;
-  padding-bottom: var(--sp-2);
-  border-bottom: 1px solid var(--c-border);
-  color: var(--c-muted-strong);
-  font-size: var(--fs-xs);
-}
-
 .lines {
+  display: grid;
+  gap: var(--sp-3);
   list-style: none;
-  padding: 0 var(--sp-4);
+  margin: 0 var(--sp-4);
+  padding-inline: 0;
+  padding-block: var(--sp-4);
+  border-top: 1px solid var(--c-border);
 
   li {
     display: flex;
     justify-content: space-between;
     gap: var(--sp-3);
-    padding-block: var(--sp-3);
-    border-bottom: 1px solid var(--c-border);
   }
 
   small {
@@ -109,37 +96,23 @@
   white-space: nowrap;
 }
 
-.sums {
-  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+.next {
+  margin-inline: var(--sp-4);
+  padding-block: var(--sp-4);
+  border-top: 1px solid var(--c-border);
   color: var(--c-muted-strong);
-
-  div {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--sp-3);
-  }
-
-  dd {
-    white-space: nowrap;
-  }
-}
-
-.accept {
-  margin: 0 var(--sp-4) var(--sp-4);
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--c-primary-dark);
-  color: var(--c-surface);
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 
-.conditions {
-  padding: 0 var(--sp-4) var(--sp-3);
-  color: var(--c-muted-strong);
+.accept {
+  color: var(--c-primary-dark);
+  font-size: var(--fs-base);
+  font-weight: 700;
 }
 
 .footer {
-  padding: var(--sp-3) var(--sp-4);
-  border-top: 1px solid var(--c-border);
+  padding: 0 var(--sp-4) var(--sp-4);
   color: var(--c-muted-strong);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;

@@ -122,10 +122,7 @@ describe("shared pricing and immutable commercial output", () => {
       snapshot: s,
       approved: false,
     });
-    // The agreed rate includes 8 % VAT; the amount is before VAT.
-    expect(lines.join("\n")).toContain(
-      "5 camiones × $1,500.00 con IVA | $6,944.4",
-    );
+    expect(lines.join("\n")).toContain("5 camiones × $1,500.00 | $7,500.00");
     expect(
       createSnapshot(
         { ...input, freightRate: 1600, reason: "Tarifa especial" },

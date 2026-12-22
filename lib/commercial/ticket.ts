@@ -14,19 +14,12 @@ export interface Ticket {
   totalLabel: string;
   total: string;
   validity: string;
-  /** Amounts before VAT, so the lines add up to the subtotal. */
-  lines: { label: string; detail: string; amount: string }[];
-  /** Only when it adds something: with one line it repeats its amount. */
-  subtotal: string | null;
-  vatLabel: string;
-  vat: string;
+  /** Prices include VAT, so the lines add up to the total. */
+  lines: { label: string; detail: string; amount: string | null }[];
   accept: { title: string; terms: string } | null;
   conditions: string | null;
   issuer: string[];
 }
-
-export const LINES_LABEL = "Detalle";
-export const PRICE_NOTE = "Precios sin IVA";
 
 const TZ = "America/Ciudad_Juarez";
 const day = (iso: string) =>
@@ -38,61 +31,27 @@ const day = (iso: string) =>
   });
 const num = (n: number) =>
   n.toLocaleString("es-MX", { maximumFractionDigits: 3 });
-const pct = (rate: number) =>
-  `${(rate * 100).toLocaleString("es-MX", { maximumFractionDigits: 2 })} %`;
-const cents = (n: number) => Math.round(n * 100);
 
 type Snapshot = QuoteDocument["snapshot"];
-const isFreight = (s: Snapshot, line: Snapshot["lines"][number]) =>
-  Boolean(s.freight) && line.unit === "camión";
 
-/** Stored line amounts include VAT; take it out with the stored rates. */
-function netCents(s: Snapshot) {
-  const net = s.lines.map((line) => {
-    if (!isFreight(s, line))
-      return Math.round(cents(line.amount) / (1 + s.vat_rate));
-    return s.pending_tax
-      ? cents(line.amount)
-      : Math.round(cents(line.amount) / (1 + (s.freight_vat_rate ?? 0)));
-  });
-  // The subtotal is rounded once, over the whole sale: the concrete takes the difference.
-  if (net.length)
-    net[0] += cents(s.subtotal) - net.reduce((sum, n) => sum + n, 0);
-  return net;
-}
-
-function lineDetail(s: Snapshot, i: number, net: number) {
+function lineDetail(s: Snapshot, i: number) {
   const line = s.lines[i];
   if (line.unit === "oferta" || !line.quantity) return "";
-  if (isFreight(s, line) && s.freight) {
-    const tax = s.pending_tax
-      ? "· IVA por definir"
-      : s.freight_tax === "additional"
-        ? "más IVA"
-        : "con IVA";
-    // The customer knows the rate per truck, not its amount before VAT.
-    return `${num(line.quantity)} ${line.quantity === 1 ? "camión" : "camiones"} × ${money(s.freight.rate)} ${tax}`;
-  }
+  const truck = line.unit === "camión";
+  const unit = truck && line.quantity !== 1 ? "camiones" : line.unit;
   const requested = (s.inputs as Partial<Snapshot["inputs"]> | undefined)
     ?.volume;
   const asked =
     i === 0 && typeof requested === "number" && requested !== line.quantity
       ? ` · solicitado: ${num(requested)} m³`
       : "";
-  return `${num(line.quantity)} ${line.unit} × ${money(net / 100 / line.quantity)}${asked}`;
-}
-
-function vatLabel(s: Snapshot) {
-  if (s.pending_tax) return "IVA conocido (flete pendiente)";
-  if (s.freight && s.freight_vat_rate !== s.vat_rate)
-    return `IVA (${pct(s.vat_rate)}; flete ${pct(s.freight_vat_rate ?? 0)})`;
-  return `IVA ${pct(s.vat_rate)}`;
+  const pending = truck && s.pending_tax ? " · IVA por definir" : "";
+  return `${num(line.quantity)} ${unit} × ${money(line.amount / line.quantity)}${asked}${pending}`;
 }
 
 export function quoteTicket(doc: QuoteDocument): Ticket {
   const s = doc.snapshot;
   const label = documentStatus(doc);
-  const net = netCents(s);
   // The commercial name and the legal name are stored together, split by " · ".
   const [brand, ...legal] = s.issuer.name.split(" · ");
   return {
@@ -103,7 +62,9 @@ export function quoteTicket(doc: QuoteDocument): Ticket {
     brand,
     customer: doc.customer || null,
     project: doc.project || null,
-    totalLabel: s.pending_tax ? "Total provisional" : "Total con IVA",
+    totalLabel: s.pending_tax
+      ? "Total provisional · falta el IVA del flete"
+      : `Total · incluye ${money(s.vat)} de IVA`,
     total: `${money(s.total)} MXN`,
     validity: s.valid_until
       ? `Precio vigente hasta el ${day(s.valid_until)}`
@@ -114,12 +75,10 @@ export function quoteTicket(doc: QuoteDocument): Ticket {
         / · (requiere autorización|tratamiento de IVA pendiente)$/,
         "",
       ),
-      detail: lineDetail(s, i, net[i]),
-      amount: money(net[i] / 100),
+      detail: lineDetail(s, i),
+      // With a single line it would repeat the total.
+      amount: s.lines.length > 1 ? money(l.amount) : null,
     })),
-    subtotal: s.lines.length > 1 ? money(s.subtotal) : null,
-    vatLabel: vatLabel(s),
-    vat: money(s.vat),
     // Nobody can accept a draft or a quote without validated issuer data.
     accept:
       s.accept_note && s.terms_note && label === "COTIZACIÓN"
@@ -130,7 +89,6 @@ export function quoteTicket(doc: QuoteDocument): Ticket {
       "tax_id" in s.issuer
         ? [
             [...legal, `RFC ${s.issuer.tax_id}`].join(" · "),
-            s.issuer.address,
             s.issuer.contact,
           ]
         : legal,
@@ -149,12 +107,9 @@ export function documentLines(doc: QuoteDocument): string[] {
     ...optional(t.project, "Obra: "),
     `${t.totalLabel}: ${t.total}`,
     t.validity,
-    `${LINES_LABEL} · ${PRICE_NOTE}`,
     ...t.lines.map((l) =>
       [l.label, l.detail, l.amount].filter(Boolean).join(" | "),
     ),
-    ...optional(t.subtotal, "Subtotal: "),
-    `${t.vatLabel}: ${t.vat}`,
     ...(t.accept ? [t.accept.title, t.accept.terms] : []),
     ...optional(t.conditions),
     ...t.issuer,
