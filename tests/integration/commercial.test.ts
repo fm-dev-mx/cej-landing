@@ -307,8 +307,7 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       project: snapshot.project,
     };
     const text = documentLines(doc).join("\n");
-    expect(text).toContain("Tarifa de $1,500.00 por camión");
-    expect(text).toContain("5 camiones");
+    expect(text).toContain("5 camiones × $1,500.00");
     expect(text).not.toContain("Excepción sintética");
     const pdf = await quotePdf(doc),
       png = await quotePng(doc);

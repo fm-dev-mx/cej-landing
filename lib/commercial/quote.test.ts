@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ACCEPT_NOTE,
-  ACCESS_NOTE,
+  TERMS_NOTE,
   calculateFreight,
   createSnapshot,
   documentStatus,
@@ -122,9 +122,10 @@ describe("shared pricing and immutable commercial output", () => {
       snapshot: s,
       approved: false,
     });
-    // $1,500.00 with 8 % VAT included, five trucks.
-    expect(lines.join("\n")).toContain("5 camiones × $1,388.89 | $6,944.4");
-    expect(lines.join("\n")).toContain("Tarifa de $1,500.00 por camión");
+    // The agreed rate includes 8 % VAT; the amount is before VAT.
+    expect(lines.join("\n")).toContain(
+      "5 camiones × $1,500.00 con IVA | $6,944.4",
+    );
     expect(
       createSnapshot(
         { ...input, freightRate: 1600, reason: "Tarifa especial" },
@@ -154,16 +155,18 @@ describe("shared pricing and immutable commercial output", () => {
       company,
     );
     const doc = { folio: "TEST", revision: 1, approved: false };
-    const text = `${ACCESS_NOTE} ${ACCEPT_NOTE}`;
+    const text = `${ACCEPT_NOTE} ${TERMS_NOTE}`;
     expect(text).toContain("www.concretodejuarez.com/terminos");
     expect(text).not.toMatch(/\$|\d|cargo|regreso/i);
     // Only a validated quote asks to be accepted.
     const ready = { ...doc, snapshot: { ...s, formal_ready: true } };
-    expect(quoteTicket(ready).sections).toEqual([
-      { label: "Entrega", text: ACCESS_NOTE },
-      { label: "Aceptación", text: ACCEPT_NOTE },
-    ]);
-    expect(documentLines(ready)).toContain(`Aceptación: ${ACCEPT_NOTE}`);
+    expect(quoteTicket(ready).accept).toEqual({
+      title: ACCEPT_NOTE,
+      terms: TERMS_NOTE,
+    });
+    expect(documentLines(ready)).toEqual(
+      expect.arrayContaining([ACCEPT_NOTE, TERMS_NOTE]),
+    );
     expect(quoteTicket({ ...doc, snapshot: s }).label).toBe(
       "COTIZACIÓN PRELIMINAR",
     );
@@ -171,11 +174,11 @@ describe("shared pricing and immutable commercial output", () => {
       ...ready,
       snapshot: {
         ...ready.snapshot,
-        access_note: undefined,
         accept_note: undefined,
+        terms_note: undefined,
       },
     };
-    expect(quoteTicket(old).sections).toEqual([]);
+    expect(quoteTicket(old).accept).toBeNull();
   });
   it("does not export economic exception reasons or private operational notes", () => {
     const s = createSnapshot(

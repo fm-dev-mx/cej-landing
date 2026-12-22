@@ -31,10 +31,10 @@ memberships merely to work around this requirement.
 
    Use the following text for **Condiciones comerciales validadas**:
 
-   > Pago de preferencia 24 h antes del colado, en efectivo, tarjeta o
-   > transferencia; en la oficina o al hacer la volumetría (cuando aplique).
-   > Programación incluso de un día para otro, según disponibilidad.
-   > Reprogramación sí, avisando con anticipación.
+   > Pago de preferencia 24 h antes del colado: efectivo, tarjeta o transferencia.
+
+   Keep it to one line: the quote links to `/terminos`, which already covers
+   where to pay, scheduling, date changes and access to the site.
 
 3. Check **Validé los datos, la vigencia y las condiciones comerciales**, then
    select **Guardar configuración validada**. Reload settings and verify all

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pendingData, snapshotPending } from "./pending";
 import { createSnapshot, documentStatus } from "./quote";
-import { documentLines } from "./ticket";
+import { documentLines, quoteTicket } from "./ticket";
 import { quoteInputSchema, type Company } from "./schemas";
 
 // Synthetic values only; none of them is real business data.
@@ -131,13 +131,13 @@ describe("quote documents with missing data", () => {
     const doc = { folio: "C-TEST", revision: 1, snapshot: s, approved: false };
     const lines = documentLines(doc);
     expect(documentStatus(doc)).toBe("BORRADOR · NO AUTORIZADO");
-    expect(lines).toContain("Vigente hasta: Por confirmar");
-    expect(lines.some((l) => l.startsWith("Condiciones:"))).toBe(false);
+    expect(lines).toContain("Vigencia por confirmar");
+    expect(quoteTicket(doc).conditions).toBeNull();
     expect(lines.some((l) => l.startsWith("Total provisional"))).toBe(true);
     // The panel lists what is missing; the customer document does not.
     expect(snapshotPending(s)).toHaveLength(3);
     expect(lines.some((l) => l.startsWith("Pendiente · "))).toBe(false);
-    expect(lines.join("\n")).not.toMatch(/RFC:/);
+    expect(lines.join("\n")).not.toMatch(/RFC/);
   });
 
   it("reads older stored snapshots that lack the newer fields", () => {
@@ -151,7 +151,7 @@ describe("quote documents with missing data", () => {
       snapshot: legacy as typeof s,
       approved: false,
     });
-    expect(lines).toContain("Vigente hasta: Por confirmar");
+    expect(lines).toContain("Vigencia por confirmar");
     expect(keys(snapshotPending(legacy))).toEqual([
       "company_profile",
       "validity_conditions",
@@ -167,6 +167,6 @@ describe("quote documents with missing data", () => {
       approved: true,
     });
     expect(snapshotPending(s)).toEqual([]);
-    expect(lines.some((l) => /^Vigente hasta: \d/.test(l))).toBe(true);
+    expect(lines.some((l) => /^Precio vigente hasta el \d/.test(l))).toBe(true);
   });
 });

@@ -14,7 +14,12 @@ import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { QuoteDocument } from "./quote";
-import { PRICE_NOTE, quoteTicket, type Ticket } from "./ticket";
+import {
+  LINES_LABEL,
+  PRICE_NOTE,
+  quoteTicket,
+  type Ticket,
+} from "./ticket";
 
 /** Quote colors, from styles/_tokens.scss. */
 const C = {
@@ -118,155 +123,144 @@ export function ticketLayout(t: Ticket, font: Font): TicketLayout {
   const wrap = (value: string, width: number, size: number) =>
     wrapText(font, value, width, size);
   const caption: TextStyle = {
-    size: 18,
+    size: 20,
     color: C.muted,
     bold: true,
     track: 1.4,
   };
+  const inner = W - PAD * 2;
 
-  // Letterhead
-  const bandH = 184;
+  // Letterhead: who quotes, and which document it is
+  const bandH = 160;
   rect(0, 0, W, bandH, C.navy);
   rect(0, bandH, W, 6, C.accent);
   // The file has empty margins: this puts the mark itself on the page margin.
-  items.push({ t: "logo", x: PAD - 14, y: 48, w: 170, h: 88 });
-  const brand = wrap(t.brand, 340, 27);
+  items.push({ t: "logo", x: PAD - 14, y: 36, w: 170, h: 88 });
+  const brand = wrap(t.brand, 340, 26);
   brand.forEach((line, i) =>
-    text(PAD + 186, 102 - (brand.length - 1) * 18 + i * 36, line, {
-      size: 27,
+    text(PAD + 186, 89 - (brand.length - 1) * 17 + i * 34, line, {
+      size: 26,
       color: C.white,
       bold: true,
     }),
   );
-  const title = t.label
-    .split(" · ")
-    .flatMap((part) => wrap(part, 440, 34));
+  const title = t.label.split(" · ").flatMap((part) => wrap(part, 440, 28));
   title.forEach((line, i) =>
-    textEnd(RIGHT, 88 - (title.length - 1) * 20 + i * 40, line, {
-      size: 34,
+    textEnd(RIGHT, 74 - (title.length - 1) * 17 + i * 34, line, {
+      size: 28,
       color: C.white,
       bold: true,
       track: 2,
     }),
   );
-  textEnd(RIGHT, 88 + (title.length - 1) * 20 + 40, t.folio, {
-    size: 24,
+  textEnd(RIGHT, 74 + (title.length - 1) * 17 + 36, `${t.folio} · ${t.date}`, {
+    size: 22,
     color: C.onDark,
   });
-  let y = bandH + 6 + 44;
+  let y = bandH + 6;
 
-  // Who it is for, and until when. Without a customer the dates use both columns.
-  const half = (W - PAD * 2 - 40) / 2;
-  const columns = t.recipient.length
-    ? [t.recipient, t.dates]
-    : t.dates.map((date) => [date]);
-  const start = y;
-  columns.forEach((fields, col) => {
-    const x = PAD + col * (half + 40);
-    let top = start;
-    for (const field of fields) {
-      text(x, top + 18, field.label.toUpperCase(), caption);
-      const value = wrap(field.value, half, 28);
-      value.forEach((line, i) =>
-        text(x, top + 54 + i * 36, line, { size: 28, bold: true }),
-      );
-      top += 54 + (value.length - 1) * 36 + 34;
+  // Who it is for
+  if (t.customer || t.project) {
+    y += 22;
+    for (const line of wrap(t.customer ?? "", inner, 32)) {
+      if (!line) continue;
+      y += 42;
+      text(PAD, y, line, { size: 32, bold: true });
     }
-    y = Math.max(y, top);
-  });
-  y += 12;
+    for (const line of wrap(t.project ?? "", inner, 26)) {
+      if (!line) continue;
+      y += 38;
+      text(PAD, y, line, { size: 26, color: C.muted });
+    }
+    y += 36;
+    rect(PAD, y, inner, 2, C.border);
+  }
 
-  // Concepts
-  const x = { concept: PAD + 20, quantity: 650, unit: 826, amount: RIGHT - 20 };
-  rect(PAD, y, W - PAD * 2, 52, C.soft);
-  text(x.concept, y + 33, "CONCEPTO", caption);
-  textEnd(x.quantity, y + 33, "CANTIDAD", caption);
-  textEnd(x.unit, y + 33, "P. UNITARIO", caption);
-  textEnd(x.amount, y + 33, "IMPORTE", caption);
+  // The answer: how much, and until when
+  y += 60;
+  text(PAD, y, t.totalLabel.toUpperCase(), { ...caption, size: 24 });
+  y += 94;
+  const [amount, currency] = t.total.split(" ");
+  text(PAD, y, amount, { size: 92, color: C.navy, bold: true });
+  text(PAD + widthOf(font, amount, 92) + 20, y, currency, {
+    size: 32,
+    color: C.muted,
+  });
+  y += 54;
+  text(PAD, y, t.validity, { size: 28 });
+  y += 56;
+
+  // What it covers
+  rect(PAD, y, inner, 52, C.soft);
+  text(PAD + 20, y + 33, LINES_LABEL.toUpperCase(), caption);
+  textEnd(RIGHT - 20, y + 33, PRICE_NOTE, { size: 20, color: C.muted });
   y += 52;
   for (const line of t.lines) {
-    const label = wrap(line.label, x.quantity - 150 - x.concept, 24);
-    const detail = line.detail
-      ? wrap(line.detail, x.quantity - 150 - x.concept, 20)
-      : [];
-    label.forEach((part, i) =>
-      text(x.concept, y + 42 + i * 32, part, { size: 24, bold: true }),
-    );
-    textEnd(x.quantity, y + 42, line.quantity, { size: 24 });
-    textEnd(x.unit, y + 42, line.unitPrice, { size: 24 });
-    textEnd(x.amount, y + 42, line.amount, { size: 24, bold: true });
-    y += 42 + (label.length - 1) * 32;
-    for (const part of detail) {
-      y += 30;
-      text(x.concept, y, part, { size: 20, color: C.muted });
-    }
-    y += 26;
-    rect(PAD, y, W - PAD * 2, 2, C.border);
-    y += 2;
-  }
-
-  // Totals
-  const totalLabel: TextStyle = {
-    size: 22,
-    color: C.white,
-    bold: true,
-    track: 1.4,
-  };
-  const totalText = t.totalLabel.toUpperCase();
-  // Wide enough for the longest label next to its amount.
-  const totals = Math.min(
-    500,
-    x.amount -
-      54 -
-      Math.max(
-        widthOf(font, t.vatLabel, 24) + widthOf(font, t.vat, 24),
-        widthOf(font, totalText, 22, totalLabel.track) +
-          widthOf(font, t.total, 36),
-      ),
-  );
-  y += 46;
-  wrap(PRICE_NOTE, totals - PAD - 50, 20).forEach((line, i) =>
-    text(x.concept, y + i * 28, line, { size: 20, color: C.muted }),
-  );
-  text(totals + 24, y, "Subtotal", { size: 24, color: C.muted });
-  textEnd(x.amount, y, t.subtotal, { size: 24 });
-  y += 42;
-  text(totals + 24, y, t.vatLabel, { size: 24, color: C.muted });
-  textEnd(x.amount, y, t.vat, { size: 24 });
-  y += 28;
-  rect(totals, y, RIGHT - totals, 92, C.navy);
-  text(totals + 24, y + 54, totalText, totalLabel);
-  textEnd(x.amount, y + 60, t.total, { size: 36, color: C.white, bold: true });
-  y += 92 + 52;
-
-  // Terms, one row each
-  for (const section of t.sections) {
-    rect(PAD, y, W - PAD * 2, 2, C.border);
-    text(PAD, y + 42, section.label, {
-      size: 22,
-      color: C.primary,
-      bold: true,
+    y += 46;
+    textEnd(RIGHT - 20, y, line.amount, { size: 28 });
+    const room = inner - 40 - widthOf(font, line.amount, 28) - 40;
+    wrap(line.label, room, 28).forEach((part, i) => {
+      if (i) y += 36;
+      text(PAD + 20, y, part, { size: 28, bold: true });
     });
-    const body = wrap(section.text, RIGHT - 270, 22);
-    body.forEach((line, i) => text(270, y + 42 + i * 32, line, { size: 22 }));
-    y += 42 + (body.length - 1) * 32 + 30;
+    if (line.detail)
+      for (const part of wrap(line.detail, room, 24)) {
+        y += 36;
+        text(PAD + 20, y, part, { size: 24, color: C.muted });
+      }
+    y += 28;
+    rect(PAD, y, inner, 2, C.border);
+  }
+  y += 6;
+  const sums = [
+    ...(t.subtotal ? [["Subtotal", t.subtotal]] : []),
+    [t.vatLabel, t.vat],
+  ];
+  for (const [label, value] of sums) {
+    y += 40;
+    text(PAD + 20, y, label, { size: 24, color: C.muted });
+    textEnd(RIGHT - 20, y, value, { size: 24, color: C.muted });
+  }
+  y += 52;
+
+  // What to do next
+  if (t.accept) {
+    const steps = wrap(t.accept.title, inner - 64, 32);
+    const terms = wrap(t.accept.terms, inner - 64, 24);
+    const height = 34 + steps.length * 42 + terms.length * 34 + 36;
+    rect(PAD, y, inner, height, C.navy);
+    let top = y + 26;
+    for (const line of steps) {
+      top += 42;
+      text(PAD + 32, top, line, { size: 32, color: C.white, bold: true });
+    }
+    top += 8;
+    for (const line of terms) {
+      top += 34;
+      text(PAD + 32, top, line, { size: 24, color: C.onDark });
+    }
+    y += height + 24;
   }
 
-  // Issuer
-  const issuer = t.issuer.flatMap((line) => wrap(line, W - PAD * 2, 20));
-  y += 8;
-  const footH = issuer.length ? issuer.length * 30 + 52 : 0;
-  rect(0, y, W, footH, C.soft);
-  issuer.forEach((line, i) =>
-    text(PAD, y + 46 + i * 30, line, {
-      size: 20,
-      color: C.muted,
-      bold: i === 0,
-    }),
-  );
-  y += footH;
-  rect(0, y, W, 8, C.navy);
-  return { width: W, height: y + 8, items };
+  // Small print
+  const small = (value: string, size: number) => {
+    for (const line of wrap(value, inner, size)) {
+      y += Math.round(size * 1.45);
+      text(PAD, y, line, { size, color: C.muted });
+    }
+  };
+  if (t.conditions) {
+    y += 6;
+    small(t.conditions, 24);
+    y += 28;
+  }
+  if (t.issuer.length) {
+    rect(PAD, y, inner, 2, C.border);
+    y += 10;
+    for (const line of t.issuer) small(line, 21);
+    y += 36;
+  }
+  return { width: W, height: y, items };
 }
 
 async function logoPng() {

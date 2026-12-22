@@ -1,32 +1,32 @@
 import { documentStatus, money, type QuoteDocument } from "./quote";
 
-/** One quote revision as the customer reads it: same content on screen, image, PDF and text. */
+/**
+ * One quote revision as the customer reads it, most important first: the total,
+ * what it covers, until when, and how to accept. Same content on screen, image, PDF and text.
+ */
 export interface Ticket {
   label: string;
   folio: string;
+  date: string;
   brand: string;
-  recipient: { label: string; value: string }[];
-  dates: { label: string; value: string }[];
-  /** Amounts before VAT, so the lines add up to the subtotal. */
-  lines: TicketLine[];
-  subtotal: string;
-  vatLabel: string;
-  vat: string;
+  customer: string | null;
+  project: string | null;
   totalLabel: string;
   total: string;
-  sections: { label: string; text: string }[];
+  validity: string;
+  /** Amounts before VAT, so the lines add up to the subtotal. */
+  lines: { label: string; detail: string; amount: string }[];
+  /** Only when it adds something: with one line it repeats its amount. */
+  subtotal: string | null;
+  vatLabel: string;
+  vat: string;
+  accept: { title: string; terms: string } | null;
+  conditions: string | null;
   issuer: string[];
 }
-export interface TicketLine {
-  label: string;
-  detail: string;
-  quantity: string;
-  unitPrice: string;
-  amount: string;
-}
 
-export const PRICE_NOTE =
-  "Precios en pesos mexicanos antes de IVA, redondeados al centavo.";
+export const LINES_LABEL = "Detalle";
+export const PRICE_NOTE = "Precios sin IVA";
 
 const TZ = "America/Ciudad_Juarez";
 const day = (iso: string) =>
@@ -61,22 +61,25 @@ function netCents(s: Snapshot) {
   return net;
 }
 
-function lineDetail(s: Snapshot, i: number) {
+function lineDetail(s: Snapshot, i: number, net: number) {
   const line = s.lines[i];
-  const inputs = s.inputs as Partial<Snapshot["inputs"]> | undefined;
+  if (line.unit === "oferta" || !line.quantity) return "";
   if (isFreight(s, line) && s.freight) {
     const tax = s.pending_tax
-      ? "IVA por definir"
+      ? "· IVA por definir"
       : s.freight_tax === "additional"
         ? "más IVA"
-        : "IVA incluido";
-    return `Tarifa de ${money(s.freight.rate)} por camión, ${tax}`;
+        : "con IVA";
+    // The customer knows the rate per truck, not its amount before VAT.
+    return `${num(line.quantity)} ${line.quantity === 1 ? "camión" : "camiones"} × ${money(s.freight.rate)} ${tax}`;
   }
-  return i === 0 &&
-    typeof inputs?.volume === "number" &&
-    inputs.volume !== line.quantity
-    ? `Volumen solicitado: ${num(inputs.volume)} m³`
-    : "";
+  const requested = (s.inputs as Partial<Snapshot["inputs"]> | undefined)
+    ?.volume;
+  const asked =
+    i === 0 && typeof requested === "number" && requested !== line.quantity
+      ? ` · solicitado: ${num(requested)} m³`
+      : "";
+  return `${num(line.quantity)} ${line.unit} × ${money(net / 100 / line.quantity)}${asked}`;
 }
 
 function vatLabel(s: Snapshot) {
@@ -96,79 +99,64 @@ export function quoteTicket(doc: QuoteDocument): Ticket {
     label,
     folio:
       doc.revision > 1 ? `${doc.folio} · revisión ${doc.revision}` : doc.folio,
+    date: day(s.issued_at),
     brand,
-    recipient: [
-      ...(doc.customer ? [{ label: "Cliente", value: doc.customer }] : []),
-      ...(doc.project ? [{ label: "Obra", value: doc.project }] : []),
-    ],
-    dates: [
-      { label: "Fecha", value: day(s.issued_at) },
-      {
-        label: "Vigente hasta",
-        value: s.valid_until ? day(s.valid_until) : "Por confirmar",
-      },
-    ],
-    lines: s.lines.map((l, i) => {
-      const single = l.unit === "oferta";
-      return {
-        // Older revisions stored internal remarks in the labels.
-        label: l.label.replace(
-          / · (requiere autorización|tratamiento de IVA pendiente)$/,
-          "",
-        ),
-        detail: lineDetail(s, i),
-        quantity: single
-          ? ""
-          : `${num(l.quantity)} ${l.unit === "camión" && l.quantity !== 1 ? "camiones" : l.unit}`,
-        unitPrice:
-          single || !l.quantity ? "" : money(net[i] / 100 / l.quantity),
-        amount: money(net[i] / 100),
-      };
-    }),
-    subtotal: money(s.subtotal),
+    customer: doc.customer || null,
+    project: doc.project || null,
+    totalLabel: s.pending_tax ? "Total provisional" : "Total con IVA",
+    total: `${money(s.total)} MXN`,
+    validity: s.valid_until
+      ? `Precio vigente hasta el ${day(s.valid_until)}`
+      : "Vigencia por confirmar",
+    lines: s.lines.map((l, i) => ({
+      // Older revisions stored internal remarks in the labels.
+      label: l.label.replace(
+        / · (requiere autorización|tratamiento de IVA pendiente)$/,
+        "",
+      ),
+      detail: lineDetail(s, i, net[i]),
+      amount: money(net[i] / 100),
+    })),
+    subtotal: s.lines.length > 1 ? money(s.subtotal) : null,
     vatLabel: vatLabel(s),
     vat: money(s.vat),
-    totalLabel: `Total${s.pending_tax ? " provisional" : ""}`,
-    total: `${money(s.total)} MXN`,
-    sections: [
-      ...(s.conditions ? [{ label: "Condiciones", text: s.conditions }] : []),
-      ...(s.access_note ? [{ label: "Entrega", text: s.access_note }] : []),
-      // Nobody can accept a draft or a quote without validated issuer data.
-      ...(s.accept_note && label === "COTIZACIÓN"
-        ? [{ label: "Aceptación", text: s.accept_note }]
-        : []),
-    ],
-    issuer: [
-      ...(legal.length ? [legal.join(" · ")] : []),
-      ...("tax_id" in s.issuer
-        ? [`RFC: ${s.issuer.tax_id}`, s.issuer.address, s.issuer.contact]
-        : []),
-    ],
+    // Nobody can accept a draft or a quote without validated issuer data.
+    accept:
+      s.accept_note && s.terms_note && label === "COTIZACIÓN"
+        ? { title: s.accept_note, terms: s.terms_note }
+        : null,
+    conditions: s.conditions || null,
+    issuer:
+      "tax_id" in s.issuer
+        ? [
+            [...legal, `RFC ${s.issuer.tax_id}`].join(" · "),
+            s.issuer.address,
+            s.issuer.contact,
+          ]
+        : legal,
   };
 }
 
 /** The same quote as plain text, to paste in a chat. */
 export function documentLines(doc: QuoteDocument): string[] {
   const t = quoteTicket(doc);
+  const optional = (value: string | null, prefix = "") =>
+    value ? [`${prefix}${value}`] : [];
   return [
     t.brand,
-    `${t.label} ${t.folio}`,
-    ...[...t.recipient, ...t.dates].map((f) => `${f.label}: ${f.value}`),
-    ...t.lines.map((l) =>
-      [
-        l.label,
-        l.quantity && `${l.quantity} × ${l.unitPrice}`,
-        l.amount,
-        l.detail,
-      ]
-        .filter(Boolean)
-        .join(" | "),
-    ),
-    `Subtotal (sin IVA): ${t.subtotal}`,
-    `${t.vatLabel}: ${t.vat}`,
+    `${t.label} ${t.folio} · ${t.date}`,
+    ...optional(t.customer, "Cliente: "),
+    ...optional(t.project, "Obra: "),
     `${t.totalLabel}: ${t.total}`,
-    PRICE_NOTE,
-    ...t.sections.map((x) => `${x.label}: ${x.text}`),
+    t.validity,
+    `${LINES_LABEL} · ${PRICE_NOTE}`,
+    ...t.lines.map((l) =>
+      [l.label, l.detail, l.amount].filter(Boolean).join(" | "),
+    ),
+    ...optional(t.subtotal, "Subtotal: "),
+    `${t.vatLabel}: ${t.vat}`,
+    ...(t.accept ? [t.accept.title, t.accept.terms] : []),
+    ...optional(t.conditions),
     ...t.issuer,
   ];
 }

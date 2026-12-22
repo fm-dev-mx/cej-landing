@@ -51,11 +51,10 @@ export interface CommercialLine {
   unit: string;
   amount: number;
 }
-/** What every new quote says about the delivery and about how to accept it. */
-export const ACCESS_NOTE =
-  "Antes de cargar el camión confirmamos contigo la hora y el acceso a tu obra, para que tu colado salga a la primera.";
-export const ACCEPT_NOTE =
-  "Para confirmar tu pedido, responde «Acepto» por WhatsApp. Con eso aceptas esta cotización y los términos: www.concretodejuarez.com/terminos";
+/** How to accept a new quote. Delivery, changes and guarantees are in the terms. */
+export const ACCEPT_NOTE = "Para confirmar, responde «Acepto» por WhatsApp";
+export const TERMS_NOTE =
+  "Al confirmar aceptas los términos: www.concretodejuarez.com/terminos";
 export function createSnapshot(
   raw: QuoteInput,
   company: Company,
@@ -151,8 +150,8 @@ export function createSnapshot(
     issuer: issuer ?? { name: BUSINESS_INFO.name },
     conditions: issuer?.conditions ?? null,
     // Stored, so revisions issued without the notes keep their original content.
-    access_note: ACCESS_NOTE as string | undefined,
     accept_note: ACCEPT_NOTE as string | undefined,
+    terms_note: TERMS_NOTE as string | undefined,
     issued_at: now.toISOString(),
     valid_until: issuer
       ? new Date(now.getTime() + issuer.validity_days * 86400000).toISOString()

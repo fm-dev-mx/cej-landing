@@ -61,17 +61,18 @@ const doc = {
 };
 
 describe("quote ticket", () => {
-  it("shows recipient, dates and priced lines that add up to the subtotal", () => {
+  it("shows customer, dates and priced lines that add up to the subtotal", () => {
     const t = quoteTicket(doc);
     expect(t.folio).toBe("COT-B-0007 · revisión 2");
-    expect(t.recipient.map((f) => f.label)).toEqual(["Cliente", "Obra"]);
-    expect(t.dates[0].value).toMatch(/12 dic/);
-    expect(t.dates[1].value).toBe("Por confirmar");
+    expect(t.customer).toBe("Constructora Sintética");
+    expect(t.project).toBe("Bodega & <Norte>");
+    expect(t.date).toMatch(/12 dic/);
+    expect(t.validity).toBe("Vigencia por confirmar");
     expect(t.totalLabel).toBe("Total provisional");
     expect(t.lines).toHaveLength(3);
-    expect(t.lines[0].detail).toBe("Volumen solicitado: 9.3 m³");
-    expect(t.lines[2].detail).toContain("$1,500.00 por camión");
-    expect(sum(t.lines)).toBe(cents(t.subtotal));
+    expect(t.lines[0].detail).toMatch(/^9\.5 m³ × .* · solicitado: 9\.3 m³$/);
+    expect(t.lines[2].detail).toMatch(/camion(es)? × \$1,500\.00 · IVA por definir$/);
+    expect(sum(t.lines)).toBe(cents(t.subtotal!));
   });
 
   it("offers a validated quote with net prices, terms and issuer, and no internal remarks", () => {
@@ -97,17 +98,11 @@ describe("quote ticket", () => {
     expect(t.folio).toBe("COT-B-0007");
     expect(t.brand).toBe("Marca sintética");
     expect(t.vatLabel).toBe("IVA (8 %; flete 16 %)");
-    expect(sum(t.lines)).toBe(cents(t.subtotal));
-    expect(cents(t.subtotal) + cents(t.vat)).toBe(cents(t.total));
-    expect(t.sections.map((s) => s.label)).toEqual([
-      "Condiciones",
-      "Entrega",
-      "Aceptación",
-    ]);
-    expect(t.issuer.slice(0, 2)).toEqual([
-      "RAZÓN SINTÉTICA SA DE CV",
-      "RFC: XAXX010101000",
-    ]);
+    expect(sum(t.lines)).toBe(cents(t.subtotal!));
+    expect(cents(t.subtotal!) + cents(t.vat)).toBe(cents(t.total));
+    expect(t.accept?.title).toContain("Acepto");
+    expect(t.conditions).toBe("Pago de ensayo antes del colado.");
+    expect(t.issuer[0]).toBe("RAZÓN SINTÉTICA SA DE CV · RFC XAXX010101000");
     const text = documentLines({ ...doc, snapshot, approved: false }).join("\n");
     expect(JSON.stringify(t) + text).not.toMatch(
       /requiere autorización|tratamiento de IVA|Pendiente ·|genérica|privado/i,
@@ -116,11 +111,34 @@ describe("quote ticket", () => {
 
   it("does not ask to accept a draft", () => {
     expect(quoteTicket(doc).label).toContain("BORRADOR");
-    expect(quoteTicket(doc).sections.map((s) => s.label)).toEqual(["Entrega"]);
+    expect(quoteTicket(doc).accept).toBeNull();
+  });
+
+  it("puts the total and its validity before the detail, as the largest text", async () => {
+    const { font } = await quoteFont();
+    const texts = ticketLayout(quoteTicket(doc), font).items.flatMap((it) =>
+      it.t === "text" ? [it] : [],
+    );
+    const at = (text: string) => texts.findIndex((it) => it.text === text);
+    const total = quoteTicket(doc).total.replace(" MXN", "");
+    expect(texts[at(total)].size).toBe(Math.max(...texts.map((it) => it.size)));
+    expect(at(total)).toBeLessThan(at("Vigencia por confirmar"));
+    expect(at("Vigencia por confirmar")).toBeLessThan(at("DETALLE"));
+  });
+
+  it("omits the subtotal when a single line already shows it", () => {
+    const single = createSnapshot(
+      quoteInputSchema.parse({ volume: 10, strength: "200", type: "direct" }),
+      company,
+    );
+    const t = quoteTicket({ ...doc, snapshot: single });
+    expect(t.lines).toHaveLength(1);
+    expect(t.subtotal).toBeNull();
+    expect(cents(t.lines[0].amount) + cents(t.vat)).toBe(cents(t.total));
   });
 
   it("says in the copied text that prices are before VAT", () => {
-    expect(documentLines(doc)).toContain(PRICE_NOTE);
+    expect(documentLines(doc)).toContain(`Detalle · ${PRICE_NOTE}`);
   });
 
   it.each([
@@ -141,7 +159,7 @@ describe("quote ticket", () => {
 
   it("keeps a generic quote without customer lines", () => {
     const t = quoteTicket({ ...doc, customer: null, project: null });
-    expect(t.recipient).toEqual([]);
+    expect([t.customer, t.project]).toEqual([null, null]);
   });
 
   it("keeps every text inside the page and apart from its neighbors", async () => {
