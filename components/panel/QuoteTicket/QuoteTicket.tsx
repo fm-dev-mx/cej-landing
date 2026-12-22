@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { WhatsAppIcon } from "@/components/ui/Icon/WhatsAppIcon";
 import type { Ticket } from "@/lib/commercial/ticket";
 import styles from "./QuoteTicket.module.scss";
 
@@ -69,14 +70,20 @@ export default function QuoteTicket({ ticket }: { ticket: Ticket }) {
       </div>
       {(ticket.conditions || ticket.contact) && (
         <dl className={styles.next}>
-          {[ticket.conditions, ticket.contact].map(
-            (field) =>
-              field && (
-                <div key={field.label}>
-                  <dt>{field.label}</dt>
-                  <dd>{field.value}</dd>
-                </div>
-              ),
+          {ticket.conditions && (
+            <div>
+              <dt>{ticket.conditions.label}</dt>
+              <dd>{ticket.conditions.value}</dd>
+            </div>
+          )}
+          {ticket.contact && (
+            <div>
+              <dt>{ticket.contact.label}</dt>
+              <dd className={styles.phone}>
+                {ticket.contact.whatsapp && <WhatsAppIcon size={18} />}
+                {ticket.contact.value}
+              </dd>
+            </div>
           )}
         </dl>
       )}

@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { QuoteDocument } from "./quote";
 import { quoteTicket, type Ticket } from "./ticket";
+import { WHATSAPP_PATH } from "@/components/ui/Icon/WhatsAppIcon";
 
 /** Quote colors, from styles/_tokens.scss. */
 const C = {
@@ -14,6 +15,7 @@ const C = {
   onDark: "#cbd5e1",
   panel: "#f1f4f8",
   border: "#d1d5db",
+  whatsapp: "#1fa855",
   white: "#ffffff",
 };
 const W = 1080;
@@ -24,7 +26,6 @@ const INNER = RIGHT - PAD;
 /** Geist is the site's typeface; Noto covers names with letters Geist lacks. */
 const FILES = {
   regular: () => load(path.join(process.cwd(), "public/fonts/Geist-Regular.ttf")),
-  medium: () => load(path.join(process.cwd(), "public/fonts/Geist-Medium.ttf")),
   semibold: () =>
     load(path.join(process.cwd(), "public/fonts/Geist-SemiBold.ttf")),
   bold: () => load(path.join(process.cwd(), "public/fonts/Geist-Bold.ttf")),
@@ -42,13 +43,11 @@ let bundledFonts: Promise<QuoteFonts> | undefined;
 export function quoteFonts() {
   bundledFonts ??= Promise.all([
     FILES.regular(),
-    FILES.medium(),
     FILES.semibold(),
     FILES.bold(),
     FILES.fallback(),
-  ]).then(([regular, medium, semibold, bold, fallback]) => ({
+  ]).then(([regular, semibold, bold, fallback]) => ({
     regular,
-    medium,
     semibold,
     bold,
     fallback,
@@ -66,7 +65,8 @@ interface TextStyle {
 type Item =
   | ({ t: "text"; x: number; y: number; text: string } & Required<TextStyle>)
   | { t: "rect"; x: number; y: number; w: number; h: number; fill: string }
-  | { t: "logo"; x: number; y: number; w: number; h: number };
+  | { t: "logo"; x: number; y: number; w: number; h: number }
+  | { t: "whatsapp"; x: number; y: number; size: number };
 export interface TicketLayout {
   width: number;
   height: number;
@@ -165,7 +165,7 @@ export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
     style: TextStyle,
   ) => {
     const top = block(x, y, f.label, width, caption);
-    return block(x, top + 46, f.value, width, style);
+    return block(x, top + 48, f.value, width, style);
   };
 
   // Letterhead: who quotes, and which document it is
@@ -191,9 +191,7 @@ export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
     const last = Math.max(
       ...parties.map((party, i) =>
         field(PAD + i * (width + gap), y + 56, party, width, {
-          size: 30,
-          color: C.navy,
-          face: "medium",
+          size: 28,
         }),
       ),
     );
@@ -223,29 +221,38 @@ export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
 
   // The answer: how much, and until when
   y += 24;
-  rect(0, y, W, 226, C.navy);
-  const label = { size: 38, color: C.white, face: "semibold" as const };
-  const total = { size: 100, color: C.white, face: "bold" as const, track: -2 };
+  rect(0, y, W, 190, C.navy);
+  const label = { size: 34, color: C.white, face: "semibold" as const };
+  const total = { size: 70, color: C.white, face: "bold" as const, track: -2 };
   while (measure(t.total, total) + measure(t.totalLabel, label) + 40 > INNER)
     total.size -= 4;
-  text(PAD, y + 120, t.totalLabel, label);
-  textEnd(RIGHT, y + 120, t.total, total);
+  text(PAD, y + 92, t.totalLabel, label);
+  textEnd(RIGHT, y + 92, t.total, total);
   const note = { size: 27, color: C.onDark };
-  text(PAD, y + 178, t.validity, note);
-  textEnd(RIGHT, y + 178, t.taxNote, note);
-  y += 226;
+  text(PAD, y + 145, t.validity, note);
+  textEnd(RIGHT, y + 145, t.taxNote, note);
+  y += 190;
 
-  // Payment and contact
-  const value = { size: 29, face: "semibold" as const };
+  // Payment, and the phone to call or write to
+  const phone = { size: 38, color: C.navy, face: "semibold" as const };
+  const icon = t.contact?.whatsapp ? { size: 34, room: 46 } : null;
   if (t.conditions || t.contact) {
     y += 68;
+    const most = t.conditions ? 400 : INNER;
+    const iconW = icon?.room ?? 0;
+    while (
+      t.contact &&
+      phone.size > 28 &&
+      measure(t.contact.value, phone) + iconW >= most
+    )
+      phone.size -= 1;
     const contactW = t.contact
       ? Math.min(
-          t.conditions ? 400 : INNER,
+          most,
           Math.ceil(
             Math.max(
               measure(t.contact.label, caption),
-              measure(t.contact.value, value),
+              measure(t.contact.value, phone) + iconW,
             ),
           ) + 1,
         )
@@ -257,19 +264,18 @@ export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
         top,
         t.conditions,
         INNER - (contactW ? contactW + 48 : 0),
-        value,
+        { size: 28 },
       );
-    if (t.contact)
+    if (t.contact) {
+      const x = t.conditions ? RIGHT - contactW : PAD;
+      const first = block(x, top, t.contact.label, contactW, caption) + 48;
+      if (icon)
+        items.push({ t: "whatsapp", x, y: first - 30, size: icon.size });
       y = Math.max(
         y,
-        field(
-          t.conditions ? RIGHT - contactW : PAD,
-          top,
-          t.contact,
-          contactW,
-          value,
-        ),
+        block(x + iconW, first, t.contact.value, contactW - iconW, phone),
       );
+    }
     y += 46;
   }
 
@@ -315,6 +321,8 @@ export function ticketSvg(
         return `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`;
       if (it.t === "logo")
         return `<image href="data:image/png;base64,${logoBase64}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/>`;
+      if (it.t === "whatsapp")
+        return `<path transform="translate(${it.x} ${it.y}) scale(${it.size / 24})" fill="${C.whatsapp}" d="${WHATSAPP_PATH}"/>`;
       return textPath(fonts[it.face].font, it);
     })
     .join("");
@@ -362,6 +370,13 @@ export async function quotePdf(doc: QuoteDocument) {
         y: Y(it.y + it.h),
         width: it.w * k,
         height: it.h * k,
+      });
+    else if (it.t === "whatsapp")
+      page.drawSvgPath(WHATSAPP_PATH, {
+        x: it.x * k,
+        y: Y(it.y),
+        scale: (it.size / 24) * k,
+        color: pdfColor(C.whatsapp),
       });
     else {
       const font = (embedded[it.face] ??= await pdf.embedFont(

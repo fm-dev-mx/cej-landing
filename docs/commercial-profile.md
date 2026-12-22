@@ -38,8 +38,8 @@ memberships merely to work around this requirement.
    sentence that starts with «Pago» is shown under that heading; any other text
    is shown whole, under «Condiciones».
 
-   Of the contacts, separated by «;», the quote shows only the one with a
-   10-digit phone. The words before «:» are its heading.
+   Of the contacts, separated by «;», the quote shows only the first one with
+   a 10-digit phone, or the first of all if none has it. The words before «:» are its heading.
 
 3. Check **Validé los datos, la vigencia y las condiciones comerciales**, then
    select **Guardar configuración validada**. Reload settings and verify all

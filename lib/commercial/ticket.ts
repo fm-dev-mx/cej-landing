@@ -22,7 +22,7 @@ export interface Ticket {
   taxNote: string;
   validity: string;
   conditions: Field | null;
-  contact: Field | null;
+  contact: (Field & { whatsapp: boolean }) | null;
   terms: string | null;
   issuer: string | null;
 }
@@ -83,12 +83,16 @@ function conditionsField(text: string): Field {
 }
 
 /** The phone among the contacts of the profile, or the first one if none has it. */
-function contactField(text: string): Field {
+function contactField(text: string): NonNullable<Ticket["contact"]> {
   const contacts = text.split(/\s*;\s*/);
-  const contact =
-    contacts.find((part) => /(\d[\s().-]*){10}/.test(part)) ?? contacts[0];
+  const isPhone = (part: string) =>
+    !part.includes("@") && /(\d[\s().-]*){10}/.test(part);
+  const contact = contacts.find(isPhone) ?? contacts[0];
+  const whatsapp = isPhone(contact) && /whatsapp/i.test(contact);
   const [, label, value] = /^([^:]+):\s+(.+)$/.exec(contact) ?? [];
-  return label ? { label, value } : { label: "Contacto", value: contact };
+  return label
+    ? { label, value, whatsapp }
+    : { label: "Contacto", value: contact, whatsapp };
 }
 
 export function quoteTicket(doc: QuoteDocument): Ticket {

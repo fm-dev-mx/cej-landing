@@ -118,6 +118,7 @@ describe("quote ticket", () => {
     expect(t.contact).toEqual({
       label: "Teléfono y WhatsApp",
       value: "656 000 0000",
+      whatsapp: true,
     });
     expect(t.issuer).toBe("RAZÓN SINTÉTICA SA DE CV · RFC XAXX010101000");
     const text = documentLines({ ...doc, snapshot, approved: false }).join("\n");
@@ -150,6 +151,7 @@ describe("quote ticket", () => {
     expect(t.contact).toEqual({
       label: "Contacto",
       value: "ventas@example.com",
+      whatsapp: false,
     });
   });
 
@@ -160,11 +162,33 @@ describe("quote ticket", () => {
         ...validated,
         quote_profile: {
           ...profile,
-          contact: "ventas@example.com; Teléfono: (656) 000-0000",
+          contact: "ventas6560000001@example.com; Teléfono: (656) 000-0000",
         },
       }),
     });
-    expect(t.contact).toEqual({ label: "Teléfono", value: "(656) 000-0000" });
+    expect(t.contact).toEqual({
+      label: "Teléfono",
+      value: "(656) 000-0000",
+      whatsapp: false,
+    });
+  });
+
+  it("marks the phone with the WhatsApp icon only when the profile says so", async () => {
+    const fonts = await quoteFonts();
+    const icons = (contact: string) => {
+      const withContact = createSnapshot(snapshot.inputs, {
+        ...validated,
+        quote_profile: { ...profile, contact },
+      });
+      const layout = ticketLayout(
+        quoteTicket({ ...doc, snapshot: withContact }),
+        fonts,
+      );
+      return layout.items.filter((it) => it.t === "whatsapp").length;
+    };
+    expect(icons("Teléfono y WhatsApp: 656 000 0000")).toBe(1);
+    expect(icons("Teléfono: 656 000 0000")).toBe(0);
+    expect(icons("WhatsApp: ventas@example.com")).toBe(0);
   });
 
   it("reads from the customer to the concepts to the total, the largest text", async () => {
