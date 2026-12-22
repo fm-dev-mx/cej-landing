@@ -7,8 +7,7 @@
   overflow: hidden;
   font-size: var(--fs-sm);
 
-  // No added specificity: the blocks below set their own margins.
-  :where(p, ul) {
+  p {
     margin: 0;
   }
 }
