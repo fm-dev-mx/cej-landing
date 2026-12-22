@@ -54,7 +54,10 @@
   background: #f1f4f8;
 
   dd {
-    font-size: var(--fs-lg);
+    margin-top: var(--sp-1);
+    color: var(--c-primary-dark);
+    font-size: var(--fs-base);
+    font-weight: 500;
     line-height: 1.3;
   }
 }

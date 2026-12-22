@@ -82,11 +82,13 @@ function conditionsField(text: string): Field {
     : { label: "Condiciones", value: text };
 }
 
-/** The first contact of the profile: "Teléfono y WhatsApp: 656…; correo" shows the phone. */
+/** The phone among the contacts of the profile, or the first one if none has it. */
 function contactField(text: string): Field {
-  const [first] = text.split(/\s*;\s*/);
-  const [, label, value] = /^([^:]+):\s+(.+)$/.exec(first) ?? [];
-  return label ? { label, value } : { label: "Contacto", value: first };
+  const contacts = text.split(/\s*;\s*/);
+  const contact =
+    contacts.find((part) => /(\d[\s().-]*){10}/.test(part)) ?? contacts[0];
+  const [, label, value] = /^([^:]+):\s+(.+)$/.exec(contact) ?? [];
+  return label ? { label, value } : { label: "Contacto", value: contact };
 }
 
 export function quoteTicket(doc: QuoteDocument): Ticket {

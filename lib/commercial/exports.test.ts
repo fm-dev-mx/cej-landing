@@ -153,6 +153,20 @@ describe("quote ticket", () => {
     });
   });
 
+  it("shows the phone wherever the profile has it among its contacts", () => {
+    const t = quoteTicket({
+      ...doc,
+      snapshot: createSnapshot(snapshot.inputs, {
+        ...validated,
+        quote_profile: {
+          ...profile,
+          contact: "ventas@example.com; Teléfono: (656) 000-0000",
+        },
+      }),
+    });
+    expect(t.contact).toEqual({ label: "Teléfono", value: "(656) 000-0000" });
+  });
+
   it("reads from the customer to the concepts to the total, the largest text", async () => {
     const fonts = await quoteFonts();
     const { items } = ticketLayout(quoteTicket(doc), fonts);

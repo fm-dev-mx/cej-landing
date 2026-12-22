@@ -24,6 +24,7 @@ const INNER = RIGHT - PAD;
 /** Geist is the site's typeface; Noto covers names with letters Geist lacks. */
 const FILES = {
   regular: () => load(path.join(process.cwd(), "public/fonts/Geist-Regular.ttf")),
+  medium: () => load(path.join(process.cwd(), "public/fonts/Geist-Medium.ttf")),
   semibold: () =>
     load(path.join(process.cwd(), "public/fonts/Geist-SemiBold.ttf")),
   bold: () => load(path.join(process.cwd(), "public/fonts/Geist-Bold.ttf")),
@@ -41,11 +42,13 @@ let bundledFonts: Promise<QuoteFonts> | undefined;
 export function quoteFonts() {
   bundledFonts ??= Promise.all([
     FILES.regular(),
+    FILES.medium(),
     FILES.semibold(),
     FILES.bold(),
     FILES.fallback(),
-  ]).then(([regular, semibold, bold, fallback]) => ({
+  ]).then(([regular, medium, semibold, bold, fallback]) => ({
     regular,
+    medium,
     semibold,
     bold,
     fallback,
@@ -162,7 +165,7 @@ export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
     style: TextStyle,
   ) => {
     const top = block(x, y, f.label, width, caption);
-    return block(x, top + 42, f.value, width, style);
+    return block(x, top + 46, f.value, width, style);
   };
 
   // Letterhead: who quotes, and which document it is
@@ -188,8 +191,9 @@ export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
     const last = Math.max(
       ...parties.map((party, i) =>
         field(PAD + i * (width + gap), y + 56, party, width, {
-          size: 36,
-          face: "semibold",
+          size: 30,
+          color: C.navy,
+          face: "medium",
         }),
       ),
     );
