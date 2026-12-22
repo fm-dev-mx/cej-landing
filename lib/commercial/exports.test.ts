@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createSnapshot } from "./quote";
 import { quoteInputSchema, type Company } from "./schemas";
-import { documentLines, quoteTicket } from "./ticket";
+import { documentLines, PRICE_NOTE, quoteTicket } from "./ticket";
 import {
   quoteFont,
   quotePdf,
@@ -110,7 +110,7 @@ describe("quote ticket", () => {
     ]);
     const text = documentLines({ ...doc, snapshot, approved: false }).join("\n");
     expect(JSON.stringify(t) + text).not.toMatch(
-      /requiere autorización|Pendiente ·|genérica|privado/i,
+      /requiere autorización|tratamiento de IVA|Pendiente ·|genérica|privado/i,
     );
   });
 
@@ -119,12 +119,19 @@ describe("quote ticket", () => {
     expect(quoteTicket(doc).sections.map((s) => s.label)).toEqual(["Entrega"]);
   });
 
-  it("cleans the internal remark stored in older discounts", () => {
+  it("says in the copied text that prices are before VAT", () => {
+    expect(documentLines(doc)).toContain(PRICE_NOTE);
+  });
+
+  it.each([
+    "requiere autorización",
+    "tratamiento de IVA pendiente",
+  ])("cleans the internal remark «%s» stored in older revisions", (remark) => {
     const old = {
       ...snapshot,
       lines: snapshot.lines.map((l) => ({
         ...l,
-        label: `${l.label} · requiere autorización`,
+        label: `${l.label} · ${remark}`,
       })),
     };
     expect(

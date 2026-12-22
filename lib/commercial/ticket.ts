@@ -111,8 +111,11 @@ export function quoteTicket(doc: QuoteDocument): Ticket {
     lines: s.lines.map((l, i) => {
       const single = l.unit === "oferta";
       return {
-        // Older revisions stored an internal remark in the discount label.
-        label: l.label.replace(" · requiere autorización", ""),
+        // Older revisions stored internal remarks in the labels.
+        label: l.label.replace(
+          / · (requiere autorización|tratamiento de IVA pendiente)$/,
+          "",
+        ),
         detail: lineDetail(s, i),
         quantity: single
           ? ""
@@ -164,6 +167,7 @@ export function documentLines(doc: QuoteDocument): string[] {
     `Subtotal (sin IVA): ${t.subtotal}`,
     `${t.vatLabel}: ${t.vat}`,
     `${t.totalLabel}: ${t.total}`,
+    PRICE_NOTE,
     ...t.sections.map((x) => `${x.label}: ${x.text}`),
     ...t.issuer,
   ];

@@ -105,7 +105,7 @@ export function createSnapshot(
   }
   if (freight)
     lines.push({
-      label: `Flete Samalayuca${pendingTax ? " · tratamiento de IVA pendiente" : ""}`,
+      label: "Flete Samalayuca",
       quantity: freight.effective,
       unit: "camión",
       amount: freightGross / 100,
