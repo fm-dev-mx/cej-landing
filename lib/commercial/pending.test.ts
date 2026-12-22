@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pendingData, snapshotPending } from "./pending";
-import { createSnapshot, documentLines, documentStatus } from "./quote";
+import { createSnapshot, documentStatus } from "./quote";
+import { documentLines, quoteTicket } from "./ticket";
 import { quoteInputSchema, type Company } from "./schemas";
 
 // Synthetic values only; none of them is real business data.
@@ -130,16 +131,13 @@ describe("quote documents with missing data", () => {
     const doc = { folio: "C-TEST", revision: 1, snapshot: s, approved: false };
     const lines = documentLines(doc);
     expect(documentStatus(doc)).toBe("BORRADOR · NO AUTORIZADO");
-    expect(lines).toContain(
-      "Vigencia: pendiente de validación por el propietario",
-    );
-    expect(lines).toContain(
-      "Condiciones: pendientes de validación por el propietario",
-    );
+    expect(lines).toContain("Vigencia por confirmar");
+    expect(quoteTicket(doc).conditions).toBeNull();
     expect(lines.some((l) => l.startsWith("Total provisional"))).toBe(true);
-    const pending = lines.filter((l) => l.startsWith("Pendiente · "));
-    expect(pending).toHaveLength(3);
-    expect(lines.join("\n")).not.toMatch(/RFC:/);
+    // The panel lists what is missing; the customer document does not.
+    expect(snapshotPending(s)).toHaveLength(3);
+    expect(lines.some((l) => l.startsWith("Pendiente · "))).toBe(false);
+    expect(lines.join("\n")).not.toMatch(/RFC/);
   });
 
   it("reads older stored snapshots that lack the newer fields", () => {
@@ -153,16 +151,14 @@ describe("quote documents with missing data", () => {
       snapshot: legacy as typeof s,
       approved: false,
     });
-    expect(lines).toContain(
-      "Vigencia: pendiente de validación por el propietario",
-    );
+    expect(lines).toContain("Vigencia por confirmar");
     expect(keys(snapshotPending(legacy))).toEqual([
       "company_profile",
       "validity_conditions",
     ]);
   });
 
-  it("prints no pending lines once every fact is validated", () => {
+  it("prints the expiry date once every fact is validated", () => {
     const s = createSnapshot(samalayuca, complete);
     const lines = documentLines({
       folio: "C-OK",
@@ -170,7 +166,7 @@ describe("quote documents with missing data", () => {
       snapshot: s,
       approved: true,
     });
-    expect(lines.some((l) => l.startsWith("Pendiente · "))).toBe(false);
-    expect(lines.some((l) => l.startsWith("Vigencia: 20"))).toBe(true);
+    expect(snapshotPending(s)).toEqual([]);
+    expect(lines.some((l) => /^Vigente hasta el \d/.test(l))).toBe(true);
   });
 });

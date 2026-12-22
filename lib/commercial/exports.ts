@@ -1,181 +1,338 @@
-import { PDFDocument, rgb } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, rgb, setCharacterSpacing, type PDFFont } from "pdf-lib";
+import fontkit, { type Font } from "@pdf-lib/fontkit";
 import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { QuoteDocument } from "./quote";
 import { quoteTicket, type Ticket } from "./ticket";
-const xml = (s: string) =>
-  s.replace(
-    /[<>&"']/g,
-    (c) =>
-      ({
-        "<": "&lt;",
-        ">": "&gt;",
-        "&": "&amp;",
-        '"': "&quot;",
-        "'": "&apos;",
-      })[c]!,
-  );
-export function wrapText(text: string, maxChars = 90): string[] {
-  return text.split("\n").flatMap((part) => {
-    if (!part) return [""];
-    const lines: string[] = [];
-    let current = "";
-    for (const word of part.split(/\s+/)) {
-      if (current.length + word.length + 1 > maxChars && current) {
-        lines.push(current);
-        current = "";
-      }
-      for (let offset = 0; offset < word.length; offset += maxChars) {
-        const chunk = word.slice(offset, offset + maxChars);
-        if (offset > 0 && current) {
-          lines.push(current);
-          current = "";
-        }
-        current += (current ? " " : "") + chunk;
-      }
-    }
-    if (current) lines.push(current);
-    return lines;
-  });
-}
+import { WHATSAPP_PATH } from "@/components/ui/Icon/WhatsAppIcon";
 
-/** Ticket colors, from styles/_tokens.scss. */
+/** Quote colors, from styles/_tokens.scss. */
 const C = {
   navy: "#0e2240",
-  primary: "#193f6e",
-  accent: "#c02629",
   text: "#111827",
   muted: "#4b5563",
+  onDark: "#cbd5e1",
+  panel: "#f1f4f8",
   border: "#d1d5db",
-  soft: "#f9fafb",
+  whatsapp: "#1fa855",
   white: "#ffffff",
 };
 const W = 1080;
-const PAD = 64;
+const PAD = 72;
+const RIGHT = W - PAD;
+const INNER = RIGHT - PAD;
+
+/** Geist is the site's typeface; Noto covers names with letters Geist lacks. */
+const FILES = {
+  regular: () => load(path.join(process.cwd(), "public/fonts/Geist-Regular.ttf")),
+  semibold: () =>
+    load(path.join(process.cwd(), "public/fonts/Geist-SemiBold.ttf")),
+  bold: () => load(path.join(process.cwd(), "public/fonts/Geist-Bold.ttf")),
+  fallback: () =>
+    load(path.join(process.cwd(), "public/fonts/NotoSans-Regular.ttf")),
+};
+type Face = keyof typeof FILES;
+export type QuoteFonts = Record<Face, { bytes: Buffer; font: Font }>;
+
+async function load(file: string) {
+  const bytes = await readFile(file);
+  return { bytes, font: fontkit.create(bytes) };
+}
+let bundledFonts: Promise<QuoteFonts> | undefined;
+export function quoteFonts() {
+  bundledFonts ??= Promise.all([
+    FILES.regular(),
+    FILES.semibold(),
+    FILES.bold(),
+    FILES.fallback(),
+  ]).then(([regular, semibold, bold, fallback]) => ({
+    regular,
+    semibold,
+    bold,
+    fallback,
+  }));
+  return bundledFonts;
+}
+
+interface TextStyle {
+  size: number;
+  color?: string;
+  face?: Face;
+  /** Extra space between characters. */
+  track?: number;
+}
 type Item =
-  | {
-      t: "text";
-      x: number;
-      y: number;
-      text: string;
-      size: number;
-      color: string;
-      bold?: boolean;
-      end?: boolean;
-    }
+  | ({ t: "text"; x: number; y: number; text: string } & Required<TextStyle>)
   | { t: "rect"; x: number; y: number; w: number; h: number; fill: string }
-  | { t: "rule"; y: number; dashed?: boolean }
-  | { t: "logo"; x: number; y: number; w: number; h: number };
+  | { t: "logo"; x: number; y: number; w: number; h: number }
+  | { t: "whatsapp"; x: number; y: number; size: number };
 export interface TicketLayout {
   width: number;
   height: number;
   items: Item[];
 }
-/** Characters that fit in `width` at `size`, for a sans font. */
-const fit = (width: number, size: number) =>
-  Math.max(8, Math.floor(width / (size * 0.53)));
 
-/** One ticket design in 1080-wide units, drawn by both the PNG and the PDF. */
-export function ticketLayout(t: Ticket): TicketLayout {
+/** Figures of equal width, so amounts line up in their column. */
+const FEATURES = { tnum: true };
+const shape = (font: Font, text: string) => font.layout(text, FEATURES);
+
+export const widthOf = (font: Font, text: string, size: number, track = 0) =>
+  (shape(font, text).advanceWidth / font.unitsPerEm) * size +
+  track * [...text].length;
+
+/** Breaks text to a real width; a single word wider than the column is split. */
+export function wrapText(
+  font: Font,
+  text: string,
+  width: number,
+  size: number,
+): string[] {
+  const fits = (value: string) => widthOf(font, value, size) <= width;
+  const lines: string[] = [];
+  for (const part of text.split("\n")) {
+    let current = "";
+    for (const word of part.split(/\s+/).filter(Boolean)) {
+      const next = current ? `${current} ${word}` : word;
+      if (fits(next)) {
+        current = next;
+        continue;
+      }
+      if (current) lines.push(current);
+      current = "";
+      for (const char of word) {
+        if (current && !fits(current + char)) {
+          lines.push(current);
+          current = "";
+        }
+        current += char;
+      }
+    }
+    lines.push(current);
+  }
+  return lines;
+}
+
+/** One quote design in 1080-wide units, drawn by both the PNG and the PDF. */
+export function ticketLayout(t: Ticket, fonts: QuoteFonts): TicketLayout {
   const items: Item[] = [];
-  const text = (
+  const rect = (x: number, y: number, w: number, h: number, fill: string) =>
+    items.push({ t: "rect", x, y, w, h, fill });
+  const faceFor = (value: string, face: Face = "regular"): Face =>
+    [...value].every(
+      (char) =>
+        /\s/.test(char) ||
+        fonts[face].font.hasGlyphForCodePoint(char.codePointAt(0)!),
+    )
+      ? face
+      : "fallback";
+  const measure = (value: string, s: TextStyle) =>
+    widthOf(fonts[faceFor(value, s.face)].font, value, s.size, s.track);
+  const text = (x: number, y: number, value: string, style: TextStyle) =>
+    items.push({
+      t: "text",
+      x,
+      y,
+      text: value,
+      color: C.text,
+      track: 0,
+      ...style,
+      face: faceFor(value, style.face),
+    });
+  const textEnd = (x: number, y: number, value: string, style: TextStyle) =>
+    text(x - measure(value, style), y, value, style);
+  /** Wrapped text from the first baseline; returns the last one. */
+  const block = (
     x: number,
     y: number,
     value: string,
-    size: number,
-    color = C.text,
-    extra: { bold?: boolean; end?: boolean } = {},
-  ) => items.push({ t: "text", x, y, text: value, size, color, ...extra });
-  const right = W - PAD;
-  items.push({ t: "logo", x: PAD, y: 30, w: 300, h: 90 });
-  text(right, 70, t.date, 26, C.text, { end: true });
-  text(right, 106, t.validity, 24, C.accent, { end: true, bold: true });
-  text(PAD, 170, t.label, 32, C.primary, { bold: true });
-  text(PAD, 210, t.folio, 26, C.muted);
-  let y = 240;
-  items.push({ t: "rule", y, dashed: true });
-  y += 50;
-  text(PAD, y, "DETALLES DEL PRODUCTO", 22, C.muted, { bold: true });
-  y += 20;
-  const colW = (W - PAD * 2 - 32) / 2;
-  for (let i = 0; i < t.specs.length; i += 2) {
-    const pair = t.specs
-      .slice(i, i + 2)
-      .map((spec) => ({ spec, lines: wrapText(spec.value, fit(colW, 28)) }));
-    pair.forEach(({ spec, lines }, col) => {
-      const x = PAD + col * (colW + 32);
-      text(x, y + 32, spec.label.toUpperCase(), 20, C.muted);
-      lines.forEach((line, j) =>
-        text(x, y + 68 + j * 32, line, 28, C.text, { bold: true }),
-      );
-    });
-    y += 64 + Math.max(...pair.map((p) => p.lines.length)) * 32 + 8;
+    width: number,
+    style: TextStyle,
+  ) => {
+    const step = Math.round(style.size * 1.32);
+    const { font } = fonts[faceFor(value, style.face)];
+    const lines = wrapText(font, value, width, style.size);
+    lines.forEach((line, i) => text(x, y + i * step, line, style));
+    return y + (lines.length - 1) * step;
+  };
+  const caption = { size: 23, color: C.muted };
+  /** Small caption over its value; returns the last baseline. */
+  const field = (
+    x: number,
+    y: number,
+    f: { label: string; value: string },
+    width: number,
+    style: TextStyle,
+  ) => {
+    const top = block(x, y, f.label, width, caption);
+    return block(x, top + 48, f.value, width, style);
+  };
+
+  // Letterhead: who quotes, and which document it is
+  items.push({ t: "logo", x: PAD, y: 64, w: LOGO.w, h: LOGO.h });
+  textEnd(RIGHT, 110, t.label, {
+    size: 50,
+    color: C.navy,
+    face: "semibold",
+    track: -1,
+  });
+  textEnd(RIGHT, 152, `${t.folio} · ${t.date}`, { size: 27, color: C.muted });
+  let y = 204;
+
+  // Who it is for, on its own panel so it never reads as part of the concepts
+  const parties = [
+    t.customer && { label: "Cliente", value: t.customer },
+    t.project && { label: "Obra", value: t.project },
+  ].filter((party) => !!party);
+  if (parties.length) {
+    const gap = 48;
+    const width = (INNER - gap * (parties.length - 1)) / parties.length;
+    const at = items.length;
+    const last = Math.max(
+      ...parties.map((party, i) =>
+        field(PAD + i * (width + gap), y + 56, party, width, {
+          size: 28,
+        }),
+      ),
+    );
+    const h = last + 42 - y;
+    items.splice(at, 0, { t: "rect", x: 0, y, w: W, h, fill: C.panel });
+    y += h;
   }
+
+  // What it covers
+  const priced = t.lines.some((line) => line.amount);
+  y += 62;
+  text(PAD, y, "Concepto", caption);
+  if (priced) textEnd(RIGHT, y, "Importe", caption);
   y += 24;
-  items.push({ t: "rule", y });
-  y += 16;
   for (const line of t.lines) {
-    const label = wrapText(line.label, fit(W - PAD * 2 - 260, 26));
-    label.forEach((part, j) => text(PAD, y + 36 + j * 32, part, 26));
-    text(right, y + 36, line.amount, 26, C.text, { end: true, bold: true });
-    y += 36 + (label.length - 1) * 32 + 32;
-    text(PAD, y, line.detail, 22, C.muted);
-    y += 24;
+    rect(PAD, y, INNER, 2, C.border);
+    y += 58;
+    const amount = { size: 34 };
+    if (line.amount) textEnd(RIGHT, y, line.amount, amount);
+    const room =
+      INNER - (line.amount ? measure(line.amount, amount) + 40 : 0);
+    y = block(PAD, y, line.label, room, { size: 34, face: "semibold" });
+    for (const detail of line.details)
+      y = block(PAD, y + 41, detail, room, { size: 29, color: C.muted });
+    y += 32;
   }
-  items.push({ t: "rule", y });
-  y += 44;
-  text(PAD, y, "Subtotal (sin IVA)", 26, C.muted);
-  text(right, y, t.subtotal, 26, C.text, { end: true });
-  y += 44;
-  text(PAD, y, t.vatLabel, 26, C.muted);
-  text(right, y, t.vat, 26, C.text, { end: true });
-  y += 32;
-  items.push({ t: "rect", x: 0, y, w: W, h: 110, fill: C.navy });
-  text(PAD, y + 68, t.totalLabel.toUpperCase(), 28, C.white, { bold: true });
-  text(right, y + 72, t.total, 44, C.white, { end: true, bold: true });
-  y += 110 + 24;
-  for (const note of t.notes)
-    for (const line of wrapText(note, fit(W - PAD * 2, 22))) {
-      y += 32;
-      text(PAD, y, line, 22, C.muted);
+
+  // The answer: how much, and until when
+  y += 24;
+  rect(0, y, W, 190, C.navy);
+  const label = { size: 34, color: C.white, face: "semibold" as const };
+  const total = { size: 70, color: C.white, face: "bold" as const, track: -2 };
+  while (measure(t.total, total) + measure(t.totalLabel, label) + 40 > INNER)
+    total.size -= 4;
+  text(PAD, y + 92, t.totalLabel, label);
+  textEnd(RIGHT, y + 92, t.total, total);
+  const note = { size: 27, color: C.onDark };
+  text(PAD, y + 145, t.validity, note);
+  textEnd(RIGHT, y + 145, t.taxNote, note);
+  y += 190;
+
+  // Payment, and the phone to call or write to
+  const phone = { size: 38, color: C.navy, face: "semibold" as const };
+  const icon = t.contact?.whatsapp ? { size: 34, room: 46 } : null;
+  if (t.conditions || t.contact) {
+    y += 68;
+    const most = t.conditions ? 400 : INNER;
+    const iconW = icon?.room ?? 0;
+    while (
+      t.contact &&
+      phone.size > 28 &&
+      measure(t.contact.value, phone) + iconW >= most
+    )
+      phone.size -= 1;
+    const contactW = t.contact
+      ? Math.min(
+          most,
+          Math.ceil(
+            Math.max(
+              measure(t.contact.label, caption),
+              measure(t.contact.value, phone) + iconW,
+            ),
+          ) + 1,
+        )
+      : 0;
+    const top = y;
+    if (t.conditions)
+      y = field(
+        PAD,
+        top,
+        t.conditions,
+        INNER - (contactW ? contactW + 48 : 0),
+        { size: 28 },
+      );
+    if (t.contact) {
+      const x = t.conditions ? RIGHT - contactW : PAD;
+      const first = block(x, top, t.contact.label, contactW, caption) + 48;
+      if (icon)
+        items.push({ t: "whatsapp", x, y: first - 30, size: icon.size });
+      y = Math.max(
+        y,
+        block(x + iconW, first, t.contact.value, contactW - iconW, phone),
+      );
     }
-  y += 32;
-  items.push({ t: "rule", y, dashed: true });
-  for (const line of t.issuer.flatMap((l) => wrapText(l, fit(W - PAD * 2, 22)))) {
-    y += 34;
-    text(PAD, y, line, 22, C.muted);
+    y += 46;
   }
-  return { width: W, height: y + 48, items };
+
+  // Terms and issuer
+  const legal = [t.terms, t.issuer].filter((line) => !!line);
+  if (legal.length) {
+    if (t.conditions || t.contact) rect(PAD, y, INNER, 2, C.border);
+    y += 14;
+    for (const line of legal)
+      y = block(PAD, y + 36, line!, INNER, { size: 24, color: C.muted });
+  }
+  y += 56;
+  return { width: W, height: y, items };
 }
 
-async function logoPng() {
-  return sharp(
-    await readFile(path.join(process.cwd(), "public/logo-horizontal.png")),
-  )
-    .png()
-    .toBuffer();
+const LOGO = { w: 196, h: 92 };
+const logoPng = () =>
+  readFile(path.join(process.cwd(), "public/logo-isotype.png"));
+
+/** Text goes as outlines: the server does not need any installed font. */
+function textPath(font: Font, it: Extract<Item, { t: "text" }>) {
+  const k = it.size / font.unitsPerEm;
+  const run = shape(font, it.text);
+  let pen = it.x;
+  let shapes = "";
+  run.glyphs.forEach((glyph, i) => {
+    const d = glyph.path.toSVG();
+    if (d)
+      shapes += `<path transform="translate(${pen.toFixed(2)} ${it.y}) scale(${k} ${-k})" d="${d}"/>`;
+    pen += run.positions[i].xAdvance * k + it.track;
+  });
+  return `<g fill="${it.color}">${shapes}</g>`;
 }
 
-export function ticketSvg(layout: TicketLayout, logoBase64: string) {
+export function ticketSvg(
+  layout: TicketLayout,
+  fonts: QuoteFonts,
+  logoBase64: string,
+) {
   const body = layout.items
     .map((it) => {
       if (it.t === "rect")
         return `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`;
-      if (it.t === "rule")
-        return `<line x1="${PAD}" y1="${it.y}" x2="${W - PAD}" y2="${it.y}" stroke="${C.border}" stroke-width="2"${it.dashed ? ' stroke-dasharray="10 8"' : ""}/>`;
       if (it.t === "logo")
         return `<image href="data:image/png;base64,${logoBase64}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/>`;
-      return `<text x="${it.x}" y="${it.y}" font-size="${it.size}" fill="${it.color}"${it.bold ? ' font-weight="700"' : ""}${it.end ? ' text-anchor="end"' : ""}>${xml(it.text)}</text>`;
+      if (it.t === "whatsapp")
+        return `<path transform="translate(${it.x} ${it.y}) scale(${it.size / 24})" fill="${C.whatsapp}" d="${WHATSAPP_PATH}"/>`;
+      return textPath(fonts[it.face].font, it);
     })
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}" font-family="Arial, sans-serif"><rect width="${layout.width}" height="${layout.height}" fill="${C.white}"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}"><rect width="${layout.width}" height="${layout.height}" fill="${C.white}"/>${body}</svg>`;
 }
 
 export async function quotePng(doc: QuoteDocument) {
-  const layout = ticketLayout(quoteTicket(doc));
-  const svg = ticketSvg(layout, (await logoPng()).toString("base64"));
+  const fonts = await quoteFonts();
+  const layout = ticketLayout(quoteTicket(doc), fonts);
+  const svg = ticketSvg(layout, fonts, (await logoPng()).toString("base64"));
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
@@ -187,17 +344,13 @@ const pdfColor = (hex: string) =>
   );
 
 export async function quotePdf(doc: QuoteDocument) {
-  const layout = ticketLayout(quoteTicket(doc));
+  const fonts = await quoteFonts();
+  const layout = ticketLayout(quoteTicket(doc), fonts);
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  const font = await pdf.embedFont(
-    await readFile(
-      path.join(process.cwd(), "public/fonts/NotoSans-Regular.ttf"),
-    ),
-    { subset: true },
-  );
+  const embedded: Partial<Record<Face, PDFFont>> = {};
   const logo = await pdf.embedPng(await logoPng());
-  // Same layout as the image, scaled to an A4-wide page as tall as the ticket.
+  // Same layout as the image, scaled to an A4-wide page as tall as the quote.
   const k = 595 / layout.width;
   const pageH = Math.ceil(layout.height * k);
   const page = pdf.addPage([595, pageH]);
@@ -211,14 +364,6 @@ export async function quotePdf(doc: QuoteDocument) {
         height: it.h * k,
         color: pdfColor(it.fill),
       });
-    else if (it.t === "rule")
-      page.drawLine({
-        start: { x: PAD * k, y: Y(it.y) },
-        end: { x: (W - PAD) * k, y: Y(it.y) },
-        thickness: 1,
-        color: pdfColor(C.border),
-        dashArray: it.dashed ? [5, 4] : undefined,
-      });
     else if (it.t === "logo")
       page.drawImage(logo, {
         x: it.x * k,
@@ -226,18 +371,33 @@ export async function quotePdf(doc: QuoteDocument) {
         width: it.w * k,
         height: it.h * k,
       });
-    else {
-      const size = it.size * k;
-      const width = font.widthOfTextAtSize(it.text, size);
-      page.drawText(it.text, {
-        x: it.end ? it.x * k - width : it.x * k,
+    else if (it.t === "whatsapp")
+      page.drawSvgPath(WHATSAPP_PATH, {
+        x: it.x * k,
         y: Y(it.y),
-        size,
+        scale: (it.size / 24) * k,
+        color: pdfColor(C.whatsapp),
+      });
+    else {
+      const font = (embedded[it.face] ??= await pdf.embedFont(
+        fonts[it.face].bytes,
+        { subset: true, features: FEATURES },
+      ));
+      // pdf-lib writes no kerning: spread it so each text keeps its drawn width.
+      const drawn = widthOf(fonts[it.face].font, it.text, it.size, it.track) * k;
+      const plain = font.widthOfTextAtSize(it.text, it.size * k);
+      page.pushOperators(
+        setCharacterSpacing((drawn - plain) / [...it.text].length),
+      );
+      page.drawText(it.text, {
+        x: it.x * k,
+        y: Y(it.y),
+        size: it.size * k,
         font,
         color: pdfColor(it.color),
       });
     }
   }
-  pdf.setTitle(`${doc.folio} revisión ${doc.revision}`);
+  pdf.setTitle(`Cotización ${doc.folio}`);
   return pdf.save();
 }

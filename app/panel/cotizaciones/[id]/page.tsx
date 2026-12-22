@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { loadQuoteDocument, panelSession } from "@/lib/commercial/queries";
-import { documentLines } from "@/lib/commercial/quote";
-import { quoteTicket } from "@/lib/commercial/ticket";
+import { documentLines, quoteTicket } from "@/lib/commercial/ticket";
 import { snapshotPending } from "@/lib/commercial/pending";
 import { customerName } from "@/lib/panel/text";
 import PendingData from "@/components/panel/PendingData";

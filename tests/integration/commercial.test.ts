@@ -4,7 +4,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import type { Database, Json } from "@/types/database";
 import { quoteInputSchema } from "@/lib/commercial/schemas";
-import { documentLines, type QuoteSnapshot } from "@/lib/commercial/quote";
+import type { QuoteSnapshot } from "@/lib/commercial/quote";
+import { documentLines } from "@/lib/commercial/ticket";
 import { prepareBusinessEvent } from "@/lib/commercial/marketing";
 
 // Only the Next request-cookie boundary is substituted. Auth, RLS, RPCs and storage are real.
@@ -306,8 +307,7 @@ describe.skipIf(!run)("isolated local Postgres commercial workflow", () => {
       project: snapshot.project,
     };
     const text = documentLines(doc).join("\n");
-    expect(text).toContain("$7,500.00");
-    expect(text).toContain("efectivos 5");
+    expect(text).toContain("5 camiones × $1,500.00");
     expect(text).not.toContain("Excepción sintética");
     const pdf = await quotePdf(doc),
       png = await quotePng(doc);

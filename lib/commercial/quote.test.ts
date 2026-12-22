@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  TERMS_NOTE,
   calculateFreight,
   createSnapshot,
-  documentLines,
   documentStatus,
   orderAmountLines,
   orderVolumeLine,
 } from "./quote";
+import { documentLines, quoteTicket } from "./ticket";
 import { quoteInputSchema, normalizePhone, type Company } from "./schemas";
 import { calcVolumeFromArea, calcQuote } from "@/lib/pricing";
 export const company: Company = {
@@ -120,8 +121,7 @@ describe("shared pricing and immutable commercial output", () => {
       snapshot: s,
       approved: false,
     });
-    expect(lines.join("\n")).toContain("efectivos 5");
-    expect(lines.join("\n")).toContain("$7,500.00");
+    expect(lines.join("\n")).toContain("5 camiones × $1,500.00 | $7,500.00");
     expect(
       createSnapshot(
         { ...input, freightRate: 1600, reason: "Tarifa especial" },
@@ -144,6 +144,27 @@ describe("shared pricing and immutable commercial output", () => {
         cofferedSize: "10",
       }),
     ).toBeCloseTo(10.8);
+  });
+  it("points new quotes to the terms without naming a charge, and leaves old revisions as issued", () => {
+    const s = createSnapshot(
+      quoteInputSchema.parse({ volume: 10, strength: "200", type: "direct" }),
+      company,
+    );
+    const doc = { folio: "TEST", revision: 1, approved: false };
+    expect(TERMS_NOTE).toContain("www.concretodejuarez.com/terminos");
+    expect(TERMS_NOTE).not.toMatch(/\$|\d|cargo|regreso|acept/i);
+    // Only a validated quote offers its terms.
+    const ready = { ...doc, snapshot: { ...s, formal_ready: true } };
+    expect(quoteTicket(ready).terms).toBe(TERMS_NOTE);
+    expect(documentLines(ready)).toContain(TERMS_NOTE);
+    const preliminary = quoteTicket({ ...doc, snapshot: s });
+    expect(preliminary.label).toBe("Cotización preliminar");
+    expect(preliminary.terms).toBeNull();
+    const old = {
+      ...ready,
+      snapshot: { ...ready.snapshot, terms_note: undefined },
+    };
+    expect(quoteTicket(old).terms).toBeNull();
   });
   it("does not export economic exception reasons or private operational notes", () => {
     const s = createSnapshot(

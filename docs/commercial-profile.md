@@ -31,10 +31,15 @@ memberships merely to work around this requirement.
 
    Use the following text for **Condiciones comerciales validadas**:
 
-   > Pago de preferencia 24 h antes del colado, en efectivo, tarjeta o
-   > transferencia; en la oficina o al hacer la volumetría (cuando aplique).
-   > Programación incluso de un día para otro, según disponibilidad.
-   > Reprogramación sí, avisando con anticipación.
+   > Pago de preferencia 24 h antes del colado: efectivo, tarjeta o transferencia.
+
+   Keep it to one line: the quote links to `/terminos`, which already covers
+   where to pay, scheduling, date changes and access to the site. A single
+   sentence that starts with «Pago» is shown under that heading; any other text
+   is shown whole, under «Condiciones».
+
+   Of the contacts, separated by «;», the quote shows only the first one with
+   a 10-digit phone, or the first of all if none has it. The words before «:» are its heading.
 
 3. Check **Validé los datos, la vigencia y las condiciones comerciales**, then
    select **Guardar configuración validada**. Reload settings and verify all
@@ -45,10 +50,10 @@ memberships merely to work around this requirement.
    Meta eligibility and Excel control totals have separate validation gates.
 5. Locally, create a synthetic customer and a **new** formal quote: 7 m³ of
    direct concrete, Samalayuca, 7 m³ truck capacity, one suggested truck, no
-   discount or tariff override. Verify the formal status, issuer/RFC, office
-   address, contact, payment conditions and expiry exactly seven days after
+   discount or tariff override. Verify the formal status, issuer/RFC,
+   contact, payment conditions and expiry exactly seven days after
    issue. Freight must be $1,500 including 16% VAT, not $1,740. Export the PDF
-   and verify the same values. Do not confirm a sale, record a payment or send
+   and verify the same values; the quote shows the phone, not the email or the address. Do not confirm a sale, record a payment or send
    the document. In Production, the owner chooses any verification record.
 
 Existing quote revisions retain their original snapshots; saving settings does

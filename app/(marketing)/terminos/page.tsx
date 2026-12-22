@@ -68,7 +68,7 @@ export default function TermsPage() {
                     <article>
                         <h2>2. Precio, Aceptación y Pago</h2>
                         <p>
-                            Tu cotización formal muestra el total con IVA y tiene una vigencia de {QUOTE_VALIDITY_DAYS} días. Antes de que la aceptes te informamos por escrito, en la cotización o por WhatsApp, el monto de cualquier otro cargo que pueda aplicar: pedido menor al mínimo, visita técnica o regreso del camión. El pedido queda confirmado cuando aceptas por WhatsApp la cotización y estos términos.
+                            Tu cotización muestra el total con IVA y tiene una vigencia de {QUOTE_VALIDITY_DAYS} días. Antes de que la aceptes te informamos por escrito, en la cotización o por WhatsApp, el monto de cualquier otro cargo que pueda aplicar: pedido menor al mínimo, visita técnica o regreso del camión. El pedido queda confirmado cuando aceptas por WhatsApp la cotización y estos términos.
                         </p>
                         <p>
                             <strong>El cargo que no te informemos por escrito antes de aceptar no se cobra</strong>, salvo los daños descritos en la sección 3.

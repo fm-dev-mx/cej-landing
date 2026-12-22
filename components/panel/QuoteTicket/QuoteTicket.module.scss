@@ -4,131 +4,157 @@
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
-  padding: var(--sp-4);
-  display: grid;
-  gap: var(--sp-3);
+  overflow: hidden;
   font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 
-  p {
+  p,
+  dl,
+  dd {
     margin: 0;
+  }
+
+  dt {
+    color: var(--c-muted-strong);
+    font-size: var(--fs-xs);
   }
 }
 
 .header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: var(--sp-3);
-  padding-bottom: var(--sp-3);
-  border-bottom: 2px dashed var(--c-border);
+  padding: var(--sp-5) var(--sp-4);
 }
 
-.label {
-  font-weight: 800;
-  color: var(--c-primary);
-  letter-spacing: 0.02em;
-}
-
-.folio {
+.document {
   color: var(--c-muted-strong);
-}
-
-.meta {
   text-align: right;
 }
 
-.validity {
-  color: var(--c-error-text);
+.label {
+  color: var(--c-primary-dark);
+  font-size: var(--fs-2xl);
   font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.specs {
+.recipient {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-2) var(--sp-3);
-  margin: 0;
-
-  dt {
-    font-size: var(--fs-xs);
-    text-transform: uppercase;
-    color: var(--c-muted-strong);
-  }
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  background: #f1f4f8;
 
   dd {
-    margin: 0;
-    font-weight: 700;
-    overflow-wrap: anywhere;
+    margin-top: var(--sp-1);
+    font-size: var(--fs-base);
+    line-height: 1.3;
   }
 }
 
-.lines {
-  list-style: none;
-  margin: 0;
-  padding: var(--sp-2) 0 0;
-  border-top: 1px solid var(--c-border);
-  display: grid;
-  gap: var(--sp-2);
+.concepts {
+  padding: var(--sp-4);
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
 
   li {
     display: flex;
     justify-content: space-between;
-    gap: var(--sp-3);
+    gap: var(--sp-4);
+    padding-block: var(--sp-3);
+    border-top: 1px solid var(--c-border);
+    font-size: var(--fs-lg);
+  }
+
+  b {
+    font-weight: 600;
   }
 
   small {
     display: block;
     color: var(--c-muted-strong);
-  }
-
-  b {
-    white-space: nowrap;
+    font-size: var(--fs-sm);
   }
 }
 
-.sub {
+.columns {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: var(--sp-2);
   color: var(--c-muted-strong);
+  font-size: var(--fs-xs);
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.band {
+  padding: var(--sp-5) var(--sp-4);
+  background: var(--c-primary-dark);
+  color: var(--c-surface);
+}
+
+.total,
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: var(--sp-4);
 }
 
 .total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-inline: calc(-1 * var(--sp-4)) !important;
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--c-primary-dark);
-  color: var(--c-surface);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--fs-lg);
+  font-weight: 600;
 
   b {
-    font-size: var(--fs-xl);
-    text-transform: none;
-    white-space: nowrap;
+    font-size: clamp(1.625rem, 7.5vw, 2.125rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
 }
 
 .notes {
-  color: var(--c-muted-strong);
+  margin-top: var(--sp-2);
+  color: var(--c-muted-on-dark);
+}
 
-  summary {
-    min-height: 2.75rem;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    font-weight: 600;
-  }
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-6);
+  padding: var(--sp-4);
+}
 
-  ul {
-    margin: 0;
-    padding-left: var(--sp-4);
-    display: grid;
-    gap: var(--sp-1);
+.phone {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-primary-dark);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+
+  svg {
+    flex: none;
+    color: #1fa855;
   }
 }
 
 .footer {
-  padding-top: var(--sp-2);
-  border-top: 1px dashed var(--c-border);
+  margin-inline: var(--sp-4);
+  padding-block: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--c-border);
   color: var(--c-muted-strong);
   font-size: var(--fs-xs);
 }
