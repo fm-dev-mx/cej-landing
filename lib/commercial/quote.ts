@@ -5,7 +5,6 @@ import {
   getQuoteProductLabel,
 } from "@/config/business";
 import { calcQuote } from "@/lib/pricing";
-import { pendingLine, snapshotPending } from "./pending";
 import {
   profileSchema,
   quoteInputSchema,
@@ -52,11 +51,11 @@ export interface CommercialLine {
   unit: string;
   amount: number;
 }
-/**
- * Every new quote names the terms the customer accepts with it.
- */
+/** What every new quote says about the delivery and about how to accept it. */
 export const ACCESS_NOTE =
-  "Antes de cargar el camión confirmamos contigo la hora y el acceso a tu obra, para que tu colado salga a la primera. Términos: www.concretodejuarez.com/terminos";
+  "Antes de cargar el camión confirmamos contigo la hora y el acceso a tu obra, para que tu colado salga a la primera.";
+export const ACCEPT_NOTE =
+  "Para confirmar tu pedido, responde «Acepto» por WhatsApp. Con eso aceptas esta cotización y los términos: www.concretodejuarez.com/terminos";
 export function createSnapshot(
   raw: QuoteInput,
   company: Company,
@@ -116,7 +115,7 @@ export function createSnapshot(
     throw new Error("discount_exceeds_concrete");
   if (discount)
     lines.push({
-      label: "Descuento en concreto y fibra · requiere autorización",
+      label: "Descuento en concreto y fibra",
       quantity: 1,
       unit: "oferta",
       amount: -discount / 100,
@@ -151,8 +150,9 @@ export function createSnapshot(
     formal_ready: formalReady,
     issuer: issuer ?? { name: BUSINESS_INFO.name },
     conditions: issuer?.conditions ?? null,
-    // Stored, so revisions issued without the note keep their original content.
+    // Stored, so revisions issued without the notes keep their original content.
     access_note: ACCESS_NOTE as string | undefined,
+    accept_note: ACCEPT_NOTE as string | undefined,
     issued_at: now.toISOString(),
     valid_until: issuer
       ? new Date(now.getTime() + issuer.validity_days * 86400000).toISOString()
@@ -176,7 +176,8 @@ export function documentStatus(doc: QuoteDocument) {
     (s.mode === "formal" && !s.formal_ready)
   )
     return "BORRADOR · NO AUTORIZADO";
-  return s.mode === "formal" ? "COTIZACIÓN FORMAL" : "COTIZACIÓN GENÉRICA";
+  // Without validated issuer data there is no expiry date or conditions to offer.
+  return s.formal_ready ? "COTIZACIÓN" : "COTIZACIÓN PRELIMINAR";
 }
 export const money = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
@@ -227,36 +228,5 @@ export function orderAmountLines(o: {
     `Subtotal: ${money(subtotal)}`,
     `IVA${pct}: ${money(vat)}`,
     `Importe pactado (con IVA): ${money(total)} MXN`,
-  ];
-}
-export function documentLines(doc: QuoteDocument): string[] {
-  const s = doc.snapshot;
-  return [
-    s.issuer.name,
-    documentStatus(doc),
-    `Folio ${doc.folio} · revisión ${doc.revision}`,
-    `Fecha: ${s.issued_at.slice(0, 10)}`,
-    ...("tax_id" in s.issuer
-      ? [`RFC: ${s.issuer.tax_id}`, s.issuer.address, s.issuer.contact]
-      : []),
-    ...(doc.customer ? [`Cliente: ${doc.customer}`] : []),
-    ...(doc.project ? [`Obra: ${doc.project}`] : []),
-    ...s.lines.map(
-      (l) => `${l.label} | ${l.quantity} ${l.unit} | ${money(l.amount)}`,
-    ),
-    `Subtotal: ${money(s.subtotal)}`,
-    `IVA${s.pending_tax ? " conocido (flete pendiente)" : ""}: ${money(s.vat)}`,
-    `Total${s.pending_tax ? " provisional" : ""}: ${money(s.total)} MXN`,
-    ...(s.freight
-      ? [
-          `Flete: sugeridos ${s.freight.suggested}; efectivos ${s.freight.effective}; capacidad ${s.freight.capacity} m³; tarifa ${money(s.freight.rate)}/camión`,
-        ]
-      : []),
-    s.valid_until
-      ? `Vigencia: ${s.valid_until.slice(0, 10)}`
-      : "Vigencia: pendiente de validación por el propietario",
-    s.conditions ?? "Condiciones: pendientes de validación por el propietario",
-    ...(s.access_note ? [s.access_note] : []),
-    ...snapshotPending(s).map(pendingLine),
   ];
 }

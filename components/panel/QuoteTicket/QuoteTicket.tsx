@@ -1,4 +1,5 @@
-import type { Ticket } from "@/lib/commercial/ticket";
+import Image from "next/image";
+import { PRICE_NOTE, type Ticket } from "@/lib/commercial/ticket";
 import styles from "./QuoteTicket.module.scss";
 
 /** The quote as the customer receives it; the image and PDF draw the same ticket. */
@@ -6,20 +7,26 @@ export default function QuoteTicket({ ticket }: { ticket: Ticket }) {
   return (
     <article className={styles.ticket} aria-label={`Cotización ${ticket.folio}`}>
       <header className={styles.header}>
-        <div>
-          <p className={styles.label}>{ticket.label}</p>
-          <p className={styles.folio}>{ticket.folio}</p>
+        <div className={styles.brand}>
+          <Image
+            src="/logo-isotype-white.png"
+            alt=""
+            width={72}
+            height={37}
+            style={{ height: "auto" }}
+          />
+          <p>{ticket.brand}</p>
         </div>
-        <div className={styles.meta}>
-          <p>{ticket.date}</p>
-          <p className={styles.validity}>{ticket.validity}</p>
+        <div className={styles.document}>
+          <p className={styles.label}>{ticket.label}</p>
+          <p>{ticket.folio}</p>
         </div>
       </header>
-      <dl className={styles.specs}>
-        {ticket.specs.map((spec) => (
-          <div key={spec.label}>
-            <dt>{spec.label}</dt>
-            <dd>{spec.value}</dd>
+      <dl className={styles.facts}>
+        {[...ticket.recipient, ...ticket.dates].map((fact) => (
+          <div key={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd>{fact.value}</dd>
           </div>
         ))}
       </dl>
@@ -27,34 +34,50 @@ export default function QuoteTicket({ ticket }: { ticket: Ticket }) {
         {ticket.lines.map((line, i) => (
           <li key={i}>
             <span>
-              {line.label}
-              <small>{line.detail}</small>
+              <strong>{line.label}</strong>
+              {line.quantity && (
+                <small>
+                  {line.quantity} × {line.unitPrice}
+                </small>
+              )}
+              {line.detail && <small>{line.detail}</small>}
             </span>
             <b>{line.amount}</b>
           </li>
         ))}
-        <li className={styles.sub}>
-          <span>Subtotal (sin IVA)</span>
-          <span>{ticket.subtotal}</span>
-        </li>
-        <li className={styles.sub}>
-          <span>{ticket.vatLabel}</span>
-          <span>{ticket.vat}</span>
-        </li>
       </ul>
-      <p className={styles.total}>
-        <span>{ticket.totalLabel}</span>
-        <b>{ticket.total}</b>
-      </p>
-      <details className={styles.notes}>
-        <summary>Condiciones y pendientes ({ticket.notes.length})</summary>
-        <ul>
-          {ticket.notes.map((note, i) => (
-            <li key={i}>{note}</li>
+      <dl className={styles.totals}>
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{ticket.subtotal}</dd>
+        </div>
+        <div>
+          <dt>{ticket.vatLabel}</dt>
+          <dd>{ticket.vat}</dd>
+        </div>
+        <div className={styles.total}>
+          <dt>{ticket.totalLabel}</dt>
+          <dd>{ticket.total}</dd>
+        </div>
+      </dl>
+      <p className={styles.priceNote}>{PRICE_NOTE}</p>
+      {ticket.sections.length > 0 && (
+        <dl className={styles.sections}>
+          {ticket.sections.map((section) => (
+            <div key={section.label}>
+              <dt>{section.label}</dt>
+              <dd>{section.text}</dd>
+            </div>
           ))}
-        </ul>
-      </details>
-      <footer className={styles.footer}>{ticket.issuer.join(" · ")}</footer>
+        </dl>
+      )}
+      {ticket.issuer.length > 0 && (
+        <footer className={styles.footer}>
+          {ticket.issuer.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </footer>
+      )}
     </article>
   );
 }

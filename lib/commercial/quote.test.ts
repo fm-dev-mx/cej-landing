@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
+  ACCEPT_NOTE,
   ACCESS_NOTE,
   calculateFreight,
   createSnapshot,
-  documentLines,
   documentStatus,
   orderAmountLines,
   orderVolumeLine,
 } from "./quote";
-import { quoteTicket } from "./ticket";
+import { documentLines, quoteTicket } from "./ticket";
 import { quoteInputSchema, normalizePhone, type Company } from "./schemas";
 import { calcVolumeFromArea, calcQuote } from "@/lib/pricing";
 export const company: Company = {
@@ -122,8 +122,9 @@ describe("shared pricing and immutable commercial output", () => {
       snapshot: s,
       approved: false,
     });
-    expect(lines.join("\n")).toContain("efectivos 5");
-    expect(lines.join("\n")).toContain("$7,500.00");
+    // $1,500.00 with 8 % VAT included, five trucks.
+    expect(lines.join("\n")).toContain("5 camiones × $1,388.89 | $6,944.4");
+    expect(lines.join("\n")).toContain("Tarifa de $1,500.00 por camión");
     expect(
       createSnapshot(
         { ...input, freightRate: 1600, reason: "Tarifa especial" },
@@ -153,14 +154,28 @@ describe("shared pricing and immutable commercial output", () => {
       company,
     );
     const doc = { folio: "TEST", revision: 1, approved: false };
-    expect(ACCESS_NOTE).toContain("www.concretodejuarez.com/terminos");
-    expect(ACCESS_NOTE).not.toMatch(/\$|cargo|regreso/i);
-    expect(documentLines({ ...doc, snapshot: s })).toContain(ACCESS_NOTE);
-    expect(quoteTicket({ ...doc, snapshot: s }).notes).toContain(ACCESS_NOTE);
-    const old = { ...doc, snapshot: { ...s, access_note: undefined } };
-    expect(
-      [...documentLines(old), ...quoteTicket(old).notes].join("\n"),
-    ).not.toContain("terminos");
+    const text = `${ACCESS_NOTE} ${ACCEPT_NOTE}`;
+    expect(text).toContain("www.concretodejuarez.com/terminos");
+    expect(text).not.toMatch(/\$|\d|cargo|regreso/i);
+    // Only a validated quote asks to be accepted.
+    const ready = { ...doc, snapshot: { ...s, formal_ready: true } };
+    expect(quoteTicket(ready).sections).toEqual([
+      { label: "Entrega", text: ACCESS_NOTE },
+      { label: "Aceptación", text: ACCEPT_NOTE },
+    ]);
+    expect(documentLines(ready)).toContain(`Aceptación: ${ACCEPT_NOTE}`);
+    expect(quoteTicket({ ...doc, snapshot: s }).label).toBe(
+      "COTIZACIÓN PRELIMINAR",
+    );
+    const old = {
+      ...ready,
+      snapshot: {
+        ...ready.snapshot,
+        access_note: undefined,
+        accept_note: undefined,
+      },
+    };
+    expect(quoteTicket(old).sections).toEqual([]);
   });
   it("does not export economic exception reasons or private operational notes", () => {
     const s = createSnapshot(

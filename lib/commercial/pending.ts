@@ -190,6 +190,3 @@ export function snapshotPending(s: {
     );
   return out;
 }
-
-export const pendingLine = (p: PendingItem) =>
-  `Pendiente · ${p.label}: ${p.reason}`;
